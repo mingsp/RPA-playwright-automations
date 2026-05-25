@@ -1,6 +1,6 @@
 param(
     [int]$Port = 9224,
-    [string]$ProfilePath = "F:\work\SpanAI-work\WorkSpace\span-business-automation\playwright\finance-processing\runtime\chrome-profile"
+    [string]$ProfilePath = (Join-Path $PSScriptRoot "..\runtime\chrome-profile")
 )
 
 $chromeCandidates = @(
@@ -14,15 +14,15 @@ if (-not $chrome) {
     throw "Google Chrome was not found."
 }
 
-New-Item -ItemType Directory -Force -Path $ProfilePath | Out-Null
+$ResolvedProfilePath = (New-Item -ItemType Directory -Force -Path $ProfilePath).FullName
 
 Start-Process -FilePath $chrome -ArgumentList @(
     "--remote-debugging-port=$Port",
-    "--user-data-dir=$ProfilePath",
+    "--user-data-dir=$ResolvedProfilePath",
     "--no-first-run",
     "--disable-popup-blocking"
 ) -WindowStyle Normal
 
 Write-Output "Chrome started with CDP endpoint http://127.0.0.1:$Port"
+Write-Output "Chrome profile: $ResolvedProfilePath"
 Write-Output "If this profile is new, log in to Taobao Flash, JD Seconds, and Douyin Laike once before running exports."
-

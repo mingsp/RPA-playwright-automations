@@ -18,14 +18,13 @@ Start or connect to a Google Chrome session that is already logged in to all thr
 
 ```powershell
 conda activate qnh-playwright
-python .\playwright\finance-processing\scripts\run_weekly_finance_exports.py --platform all --cdp-endpoint http://127.0.0.1:9224
+python .\scripts\run_weekly_finance_exports.py --platform all --cdp-endpoint http://127.0.0.1:9224
 ```
 
 To test a known week:
 
 ```powershell
-python .\playwright\finance-processing\scripts\run_weekly_finance_exports.py --week-start 2026-05-18 --platform all
+python .\scripts\run_weekly_finance_exports.py --week-start 2026-05-18 --platform all
 ```
 
 Final files are written under `exports\<week-start>_<week-end>` inside the output directory.
-
