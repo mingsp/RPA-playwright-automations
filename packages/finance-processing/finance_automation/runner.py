@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -10,10 +11,10 @@ from playwright.sync_api import sync_playwright
 from .dates import last_complete_week, parse_week_start, week_end
 from .manifest import Manifest, PlatformRun
 from .paths import DeliveryPaths, default_output_dir
-from .platforms.douyin import export_douyin
-from .platforms.jd import export_jd
-from .platforms.models import ExportedFile
-from .platforms.taobao import export_taobao
+from .platforms.douyin import export_douyin, submit_douyin_export
+from .platforms.jd import export_jd, submit_jd_export
+from .platforms.models import ExportedFile, PendingExport
+from .platforms.taobao import export_taobao, submit_taobao_export
 from .ui import browser_context
 
 
@@ -23,12 +24,25 @@ PLATFORM_EXPORTERS: dict[str, Callable[..., ExportedFile]] = {
     "douyin": export_douyin,
 }
 
+PLATFORM_SUBMITTERS: dict[str, Callable[..., PendingExport]] = {
+    "taobao": submit_taobao_export,
+    "jd": submit_jd_export,
+    "douyin": submit_douyin_export,
+}
+
 PLATFORM_ALIASES = {
     "all": ("taobao", "jd", "douyin"),
     "taobao": ("taobao",),
     "jd": ("jd",),
     "douyin": ("douyin",),
 }
+
+
+class PendingExportError(RuntimeError):
+    def __init__(self, platform: str, cause: Exception) -> None:
+        super().__init__(str(cause))
+        self.platform = platform
+        self.cause = cause
 
 
 @dataclass(frozen=True)
@@ -56,6 +70,35 @@ def resolve_platforms(platform: str) -> tuple[str, ...]:
     return PLATFORM_ALIASES[key]
 
 
+def collect_pending_exports(
+    pending_exports: list[PendingExport],
+    timeout_seconds: int,
+    poll_interval_seconds: int = 5,
+) -> list[ExportedFile]:
+    deadline = time.monotonic() + timeout_seconds
+    pending = list(pending_exports)
+    completed: list[ExportedFile] = []
+    last_pending = [task.platform for task in pending]
+    while pending and time.monotonic() < deadline:
+        next_pending: list[PendingExport] = []
+        for task in pending:
+            try:
+                result = task.collect()
+            except Exception as exc:
+                raise PendingExportError(task.platform, exc) from exc
+            if result is None:
+                next_pending.append(task)
+            else:
+                completed.append(result)
+        pending = next_pending
+        last_pending = [task.platform for task in pending]
+        if pending:
+            time.sleep(poll_interval_seconds)
+    if pending:
+        raise TimeoutError(f"Timed out waiting for export tasks: {', '.join(last_pending)}")
+    return completed
+
+
 def run_exports(config: RunConfig) -> Manifest:
     start, end = (config.week_start, week_end(config.week_start)) if config.week_start else last_complete_week()
     paths = DeliveryPaths(config.output_dir, start, end)
@@ -78,37 +121,57 @@ def run_exports(config: RunConfig) -> Manifest:
             manifest.write(paths.manifest_path)
             return manifest
         context = browser_context(browser)
+        pending_exports: list[PendingExport] = []
         for platform in resolve_platforms(config.platform):
             page = context.new_page()
             try:
-                result = PLATFORM_EXPORTERS[platform](
+                pending = PLATFORM_SUBMITTERS[platform](
                     page,
                     paths,
                     start,
                     end,
                     config.download_timeout_seconds,
                 )
-                manifest.platforms.append(
-                    PlatformRun(
-                        platform=platform,
-                        status="success",
-                        raw_file=str(result.raw_file),
-                        final_file=str(result.final_file),
-                        extra=result.extra,
-                    )
-                )
+                pending_exports.append(pending)
             except Exception as exc:
                 manifest.platforms.append(PlatformRun(platform=platform, status="failed", error=str(exc)))
                 manifest.status = "failed"
                 manifest.write(paths.manifest_path)
-                if not config.continue_on_error:
-                    if not page.is_closed():
-                        page.close()
-                    break
-            finally:
                 if not page.is_closed():
                     page.close()
+                if not config.continue_on_error:
+                    break
             manifest.write(paths.manifest_path)
+
+        if pending_exports:
+            try:
+                results = collect_pending_exports(pending_exports, config.download_timeout_seconds)
+                for result in results:
+                    manifest.platforms.append(
+                        PlatformRun(
+                            platform=result.platform,
+                            status="success",
+                            raw_file=str(result.raw_file),
+                            final_file=str(result.final_file),
+                            extra=result.extra,
+                        )
+                    )
+                    manifest.write(paths.manifest_path)
+            except PendingExportError as exc:
+                manifest.platforms.append(
+                    PlatformRun(platform=exc.platform, status="failed", error=str(exc.cause))
+                )
+                manifest.status = "failed"
+                manifest.write(paths.manifest_path)
+            except Exception as exc:
+                manifest.platforms.append(PlatformRun(platform="collector", status="failed", error=str(exc)))
+                manifest.status = "failed"
+                manifest.write(paths.manifest_path)
+            finally:
+                for task in pending_exports:
+                    page = task.page
+                    if page is not None and not page.is_closed():
+                        page.close()
         if config.close_browser:
             browser.close()
 

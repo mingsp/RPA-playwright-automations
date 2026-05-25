@@ -1,6 +1,8 @@
 from datetime import date
+from pathlib import Path
 
 from finance_automation.dates import last_complete_week, parse_week_start
+from finance_automation.platforms.models import ExportedFile, PendingExport
 from finance_automation.runner import RunConfig, run_exports
 
 
@@ -58,3 +60,94 @@ def test_run_exports_writes_failed_manifest_when_cdp_connection_fails(tmp_path, 
     assert manifest.platforms[0].platform == "browser"
     assert "ECONNREFUSED" in manifest.platforms[0].error
     assert (tmp_path / "exports" / "2026-05-18_2026-05-24" / "manifest.json").exists()
+
+
+def test_run_exports_submits_all_platforms_before_collecting(tmp_path, monkeypatch):
+    events: list[str] = []
+
+    class FakePage:
+        def __init__(self, name: str):
+            self.name = name
+            self.closed = False
+
+        def is_closed(self):
+            return self.closed
+
+        def close(self):
+            self.closed = True
+            events.append(f"close:{self.name}")
+
+    class FakeContext:
+        def __init__(self):
+            self.pages = []
+
+        def new_page(self):
+            page = FakePage(f"page-{len(self.pages) + 1}")
+            self.pages.append(page)
+            return page
+
+    class FakeBrowser:
+        def __init__(self):
+            self.contexts = [FakeContext()]
+
+        def close(self):
+            events.append("browser:close")
+
+    class FakeChromium:
+        def connect_over_cdp(self, _endpoint):
+            return FakeBrowser()
+
+    class FakePlaywright:
+        chromium = FakeChromium()
+
+    class FakeSyncPlaywright:
+        def __enter__(self):
+            return FakePlaywright()
+
+        def __exit__(self, *_args):
+            return False
+
+    def submitter(platform: str):
+        def _submit(page, paths, _start, _end, _timeout_seconds):
+            events.append(f"submit:{platform}")
+
+            def _collect():
+                events.append(f"collect:{platform}")
+                raw = tmp_path / f"{platform}-raw.xlsx"
+                final = tmp_path / f"{platform}-final.xlsx"
+                raw.write_bytes(b"raw")
+                final.write_bytes(b"final")
+                return ExportedFile(platform, raw, final)
+
+            return PendingExport(platform=platform, page=page, collect=_collect)
+
+        return _submit
+
+    monkeypatch.setattr("finance_automation.runner.sync_playwright", lambda: FakeSyncPlaywright())
+    monkeypatch.setattr(
+        "finance_automation.runner.PLATFORM_SUBMITTERS",
+        {
+            "taobao": submitter("taobao"),
+            "jd": submitter("jd"),
+            "douyin": submitter("douyin"),
+        },
+    )
+
+    manifest = run_exports(
+        RunConfig(
+            cdp_endpoint="http://127.0.0.1:9224",
+            output_dir=tmp_path,
+            week_start=date(2026, 5, 18),
+            download_timeout_seconds=30,
+        )
+    )
+
+    assert manifest.status == "success"
+    assert events[:6] == [
+        "submit:taobao",
+        "submit:jd",
+        "submit:douyin",
+        "collect:taobao",
+        "collect:jd",
+        "collect:douyin",
+    ]

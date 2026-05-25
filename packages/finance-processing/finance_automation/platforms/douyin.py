@@ -10,7 +10,7 @@ from ..downloads import download_url_to_file
 from ..paths import DeliveryPaths
 from ..ui import format_date, press_escape, require_not_login_page, set_chrome_download_dir
 from ..workbooks import copy_verified_file
-from .models import ExportedFile
+from .models import ExportedFile, PendingExport
 
 
 DOUYIN_URL = "https://life.douyin.com/p/finance/transaction-bills?groupid=1850455515913228"
@@ -194,18 +194,20 @@ def _confirm_export(page: Page) -> tuple[str, str, list[dict]]:
 
 
 def _open_douyin_export_records(page: Page) -> None:
-    page.goto(DOUYIN_EXPORT_RECORDS_URL, wait_until="domcontentloaded", timeout=60_000)
-    deadline = time.monotonic() + 30
-    while time.monotonic() < deadline:
-        _remove_douyin_skeleton(page)
-        observed = page.evaluate(
-            """(marker) => performance.getEntriesByType('resource')
-              .some((entry) => entry.name.includes(marker))""",
-            DOUYIN_DOWNLOAD_LIST_MARKER,
-        )
-        if observed:
-            return
-        page.wait_for_timeout(1_000)
+    page.bring_to_front()
+    for _attempt in range(2):
+        page.goto(DOUYIN_EXPORT_RECORDS_URL, wait_until="domcontentloaded", timeout=60_000)
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            _remove_douyin_skeleton(page)
+            observed = page.evaluate(
+                """(marker) => performance.getEntriesByType('resource')
+                  .some((entry) => entry.name.includes(marker))""",
+                DOUYIN_DOWNLOAD_LIST_MARKER,
+            )
+            if observed:
+                return
+            page.wait_for_timeout(1_000)
 
 
 def _fetch_douyin_download_records(page: Page) -> list[dict]:
@@ -272,6 +274,17 @@ def _wait_for_douyin_download_record(
 
 
 def export_douyin(page: Page, paths: DeliveryPaths, start: date, end: date, timeout_seconds: int) -> ExportedFile:
+    task = submit_douyin_export(page, paths, start, end, timeout_seconds)
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        result = task.collect()
+        if result:
+            return result
+        page.wait_for_timeout(5_000)
+    raise TimeoutError("Timed out waiting for Douyin export task.")
+
+
+def submit_douyin_export(page: Page, paths: DeliveryPaths, start: date, end: date, timeout_seconds: int) -> PendingExport:
     platform_dir = paths.staging_dir / "douyin"
     set_chrome_download_dir(page, platform_dir)
     page.goto(DOUYIN_URL, wait_until="domcontentloaded", timeout=60_000)
@@ -290,10 +303,30 @@ def export_douyin(page: Page, paths: DeliveryPaths, start: date, end: date, time
     _click_douyin_text(page, "导出账单", timeout_seconds=15)
     _ensure_export_options(page)
     download_id, file_name, initial_records = _confirm_export(page)
-    record = _wait_for_douyin_download_record(page, download_id, file_name, initial_records, timeout_seconds)
-    download_url = _douyin_record_download_url(record)
-    if not download_url:
-        raise RuntimeError(f"Douyin export record did not include a download URL: {record}")
-    raw = download_url_to_file(download_url, platform_dir / f"douyin_raw_{compact_date(end)}.xlsx", timeout_seconds)
-    final = copy_verified_file(raw, paths.final_file("douyin", ".xlsx"))
-    return ExportedFile("douyin", raw, final)
+    last_records: list[dict] = list(initial_records)
+
+    def collect() -> ExportedFile | None:
+        nonlocal last_records
+        page.bring_to_front()
+        if not last_records:
+            _open_douyin_export_records(page)
+            last_records = _fetch_douyin_download_records(page)
+        record = _douyin_matching_ready_record(last_records, file_name, download_id)
+        if record:
+            download_url = _douyin_record_download_url(record)
+            if not download_url:
+                raise RuntimeError(f"Douyin export record did not include a download URL: {record}")
+            raw = download_url_to_file(download_url, platform_dir / f"douyin_raw_{compact_date(end)}.xlsx", timeout_seconds)
+            final = copy_verified_file(raw, paths.final_file("douyin", ".xlsx"))
+            return ExportedFile("douyin", raw, final, {"download_id": download_id, "file_name": file_name})
+        failed = [
+            item
+            for item in last_records
+            if str(item.get("download_id")) == str(download_id) and _douyin_record_failed(item)
+        ]
+        if failed:
+            raise RuntimeError(f"Douyin export task failed according to export records: {failed[0]}")
+        last_records = _fetch_douyin_download_records(page)
+        return None
+
+    return PendingExport(platform="douyin", page=page, collect=collect)

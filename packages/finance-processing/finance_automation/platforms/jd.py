@@ -11,7 +11,7 @@ from ..downloads import download_url_to_file
 from ..paths import DeliveryPaths
 from ..ui import click_button, click_text, format_date, press_escape, require_not_login_page, set_chrome_download_dir
 from ..workbooks import copy_verified_file, extract_single_excel_from_zip
-from .models import ExportedFile
+from .models import ExportedFile, PendingExport
 
 
 JD_URL = "https://store.jddj.com/v3/financial/statement/newDownload"
@@ -185,6 +185,17 @@ def _wait_for_jd_download_record(
 
 
 def export_jd(page: Page, paths: DeliveryPaths, start: date, end: date, timeout_seconds: int) -> ExportedFile:
+    task = submit_jd_export(page, paths, start, end, timeout_seconds)
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        result = task.collect()
+        if result:
+            return result
+        page.wait_for_timeout(5_000)
+    raise TimeoutError("Timed out waiting for JD export task.")
+
+
+def submit_jd_export(page: Page, paths: DeliveryPaths, start: date, end: date, timeout_seconds: int) -> PendingExport:
     platform_dir = paths.staging_dir / "jd"
     set_chrome_download_dir(page, platform_dir)
     page.goto(JD_URL, wait_until="domcontentloaded", timeout=60_000)
@@ -204,16 +215,41 @@ def export_jd(page: Page, paths: DeliveryPaths, start: date, end: date, timeout_
     export_response = response_info.value.json()
     if str(export_response.get("code")) != "0":
         raise RuntimeError(f"JD export request failed: {export_response}")
-    page.wait_for_timeout(3_000)
 
-    record = _wait_for_jd_download_record(page, end_compact, before_ids, timeout_seconds)
-    download_url = _jd_record_download_url(record)
-    if not download_url:
-        raise RuntimeError(f"JD export record did not include a download URL: {record}")
-    raw = download_url_to_file(download_url, platform_dir / f"jd_raw_{compact_date(end)}.zip", timeout_seconds)
-    if raw.suffix.lower() == ".zip":
-        extracted = extract_single_excel_from_zip(raw, platform_dir / "unzipped")
-    else:
-        extracted = raw
-    final = copy_verified_file(extracted, paths.final_file("jd", ".xlsx"))
-    return ExportedFile("jd", raw, final, {"source_excel": str(extracted)})
+    target_record_id: str | None = None
+
+    def collect() -> ExportedFile | None:
+        nonlocal target_record_id
+        page.bring_to_front()
+        records = _refresh_jd_records(page)
+        new_records = [
+            record
+            for record in records
+            if _jd_record_matches(record, end_compact) and str(record.get("id")) not in before_ids
+        ]
+        if new_records and not target_record_id:
+            target_record_id = str(new_records[0].get("id"))
+        failed = [
+            record
+            for record in records
+            if _jd_record_matches(record, end_compact)
+            and (not target_record_id or str(record.get("id")) == target_record_id)
+            and _jd_record_failed(record)
+        ]
+        if failed:
+            raise RuntimeError(f"JD export task failed according to export records: {failed[0]}")
+        record = _jd_matching_ready_record(records, end_compact, target_record_id)
+        if not record or (target_record_id and str(record.get("id")) != target_record_id):
+            return None
+        download_url = _jd_record_download_url(record)
+        if not download_url:
+            raise RuntimeError(f"JD export record did not include a download URL: {record}")
+        raw = download_url_to_file(download_url, platform_dir / f"jd_raw_{compact_date(end)}.zip", timeout_seconds)
+        if raw.suffix.lower() == ".zip":
+            extracted = extract_single_excel_from_zip(raw, platform_dir / "unzipped")
+        else:
+            extracted = raw
+        final = copy_verified_file(extracted, paths.final_file("jd", ".xlsx"))
+        return ExportedFile("jd", raw, final, {"source_excel": str(extracted), "record_id": str(record.get("id"))})
+
+    return PendingExport(platform="jd", page=page, collect=collect)

@@ -30,3 +30,12 @@ python .\scripts\run_weekly_finance_exports.py --week-start 2026-05-18 --platfor
 ```
 
 Final files are written under `exports\<week-start>_<week-end>` inside the output directory.
+
+## Execution Model
+
+The finance runner uses a two-phase export model:
+
+1. Submit all requested platform export tasks.
+2. Poll pending tasks until each task has produced, downloaded, and validated its final file.
+
+This prevents one slow platform download from blocking the initial export submission for the other platforms.
