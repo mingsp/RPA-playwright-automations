@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -7,9 +8,12 @@ from pathlib import Path
 from .dates import week_label
 
 
-DEFAULT_OUTPUT_DIR = Path(
-    r"F:\work\SpanAI-work\WorkSpace\playwright\business-data-processing\finance-processing"
-)
+DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parents[1] / "outputs"
+
+
+def default_output_dir() -> Path:
+    configured = os.environ.get("SPANAI_FINANCE_OUTPUT_DIR")
+    return Path(configured) if configured else DEFAULT_OUTPUT_DIR
 
 PLATFORM_FILE_STEMS = {
     "taobao": "taobao_flash",
@@ -43,4 +47,3 @@ class DeliveryPaths:
     def prepare(self) -> None:
         self.week_dir.mkdir(parents=True, exist_ok=True)
         self.staging_dir.mkdir(parents=True, exist_ok=True)
-

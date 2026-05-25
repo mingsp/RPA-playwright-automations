@@ -15,8 +15,7 @@ command:
   - python
   - scripts/run_weekly_finance_exports.py
 outputs:
-  artifact_root: F:\work\SpanAI-work\WorkSpace\playwright\business-data-processing\finance-processing
+  artifact_root: packages/finance-processing/outputs
 retry:
   max_attempts: 1
   retry_interval_seconds: 300
-

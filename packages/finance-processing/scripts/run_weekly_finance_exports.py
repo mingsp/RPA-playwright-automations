@@ -9,7 +9,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from finance_automation.dates import parse_week_start
-from finance_automation.paths import DEFAULT_OUTPUT_DIR
+from finance_automation.paths import default_output_dir
 from finance_automation.runner import RunConfig, run_exports
 
 
@@ -18,7 +18,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--platform", choices=("all", "taobao", "jd", "douyin"), default="all")
     parser.add_argument("--week-start", help="Monday of the export week, e.g. 2026-05-18. Defaults to previous Monday.")
     parser.add_argument("--cdp-endpoint", default="http://127.0.0.1:9224")
-    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
+    parser.add_argument("--output-dir", type=Path, default=default_output_dir())
     parser.add_argument("--download-timeout-seconds", type=int, default=1800)
     parser.add_argument("--continue-on-error", action="store_true")
     parser.add_argument("--close-browser", action="store_true", help="Close the remote Chrome after the run.")
@@ -43,4 +43,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

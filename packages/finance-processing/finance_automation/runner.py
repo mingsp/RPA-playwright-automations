@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 from typing import Callable
@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 
 from .dates import last_complete_week, parse_week_start, week_end
 from .manifest import Manifest, PlatformRun
-from .paths import DEFAULT_OUTPUT_DIR, DeliveryPaths
+from .paths import DeliveryPaths, default_output_dir
 from .platforms.douyin import export_douyin
 from .platforms.jd import export_jd
 from .platforms.models import ExportedFile
@@ -34,7 +34,7 @@ PLATFORM_ALIASES = {
 @dataclass(frozen=True)
 class RunConfig:
     cdp_endpoint: str = "http://127.0.0.1:9224"
-    output_dir: Path = DEFAULT_OUTPUT_DIR
+    output_dir: Path = field(default_factory=default_output_dir)
     platform: str = "all"
     week_start: date | None = None
     download_timeout_seconds: int = 1800

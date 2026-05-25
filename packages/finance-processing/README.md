@@ -6,9 +6,11 @@ Weekly finance export automation for:
 - JD Seconds (`京东秒送`)
 - Douyin Laike (`抖音来客`)
 
-The first stage writes verified local files only. The default destination is:
+The first stage writes verified local files only. Set `SPANAI_FINANCE_OUTPUT_DIR` to choose the machine-local destination. If the variable is not set, the default destination is package-local `outputs`.
 
-`F:\work\SpanAI-work\WorkSpace\playwright\business-data-processing\finance-processing`
+```powershell
+$env:SPANAI_FINANCE_OUTPUT_DIR = "<finance-output-directory>"
+```
 
 For a run date of 2026-05-25, the exported business window is 2026-05-18 to 2026-05-24. The same previous Monday-Sunday range is used no matter which weekday the script runs on.
 

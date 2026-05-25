@@ -13,10 +13,16 @@ Private Playwright automation scripts for SpanAI business workflows.
 
 The first runnable workflow is `finance-weekly-export`. It exports the same previous Monday-to-Sunday date range from all three finance systems, writes local files first, and leaves DingTalk push for a later phase.
 
+Set machine-specific paths through environment variables rather than committing them:
+
+```powershell
+$env:SPANAI_FINANCE_OUTPUT_DIR = "<finance-output-directory>"
+$env:SPANAI_PYTHON = "<path-to-qnh-playwright-python>"
+```
+
 Run finance tests from the package directory:
 
 ```powershell
 Set-Location .\packages\finance-processing
-D:\python\anaconda\envs\qnh-playwright\python.exe -m pytest -q
+$env:SPANAI_PYTHON -m pytest -q
 ```
-
