@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import shutil
 import time
+import urllib.request
 from pathlib import Path
 
 from .workbooks import EXCEL_SUFFIXES, validate_excel, validate_zip
@@ -76,3 +77,12 @@ def move_to_staging(downloaded: Path, staging_dir: Path, filename: str | None = 
     validate_download(target)
     return target
 
+
+def download_url_to_file(url: str, target: Path, timeout_seconds: int) -> Path:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        target = target.with_name(f"{target.stem}_{int(time.time())}{target.suffix}")
+    with urllib.request.urlopen(url, timeout=timeout_seconds) as response, target.open("wb") as output:
+        shutil.copyfileobj(response, output)
+    validate_download(target)
+    return target

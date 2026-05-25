@@ -1,0 +1,37 @@
+from finance_automation.platforms.douyin import _douyin_matching_ready_record, _douyin_record_download_url
+
+
+def test_douyin_record_download_url_reads_file_url():
+    record = {
+        "download_id": "7643733593763612710",
+        "file_name": "账单_2026-05-18_2026-05-24.xlsx",
+        "file_url": "https://example.test/douyin.xlsx",
+        "status": 2,
+    }
+
+    assert _douyin_record_download_url(record) == "https://example.test/douyin.xlsx"
+
+
+def test_douyin_matching_ready_record_prefers_target_download_id():
+    records = [
+        {
+            "download_id": "old",
+            "file_name": "账单_2026-05-18_2026-05-24.xlsx",
+            "file_url": "https://example.test/old.xlsx",
+            "status": 2,
+        },
+        {
+            "download_id": "new",
+            "file_name": "账单_2026-05-18_2026-05-24.xlsx",
+            "file_url": "https://example.test/new.xlsx",
+            "status": 2,
+        },
+    ]
+
+    record = _douyin_matching_ready_record(
+        records,
+        "账单_2026-05-18_2026-05-24.xlsx",
+        target_download_id="new",
+    )
+
+    assert record is records[1]
