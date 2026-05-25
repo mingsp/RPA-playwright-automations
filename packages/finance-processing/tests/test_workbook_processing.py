@@ -1,0 +1,74 @@
+from pathlib import Path
+import zipfile
+
+from openpyxl import Workbook, load_workbook
+
+from finance_automation.workbooks import (
+    TAOBAO_REQUIRED_SHEETS,
+    extract_single_excel_from_zip,
+    keep_only_sheets,
+)
+
+
+def make_workbook(path: Path, sheet_names: list[str]) -> None:
+    workbook = Workbook()
+    workbook.active.title = sheet_names[0]
+    for name in sheet_names[1:]:
+        workbook.create_sheet(name)
+    workbook.save(path)
+
+
+def test_keep_only_sheets_removes_unneeded_taobao_sheets(tmp_path):
+    source = tmp_path / "taobao_raw.xlsx"
+    output = tmp_path / "taobao_clean.xlsx"
+    sheet_names = [
+        "无关sheet1",
+        "全部账单汇总",
+        "销售账单汇总",
+        "销售账单明细",
+        "激励账单",
+        "账单字段说明",
+        "无关sheet2",
+    ]
+    make_workbook(source, sheet_names)
+
+    keep_only_sheets(source, output, TAOBAO_REQUIRED_SHEETS)
+
+    workbook = load_workbook(output, read_only=True)
+    try:
+        assert workbook.sheetnames == list(TAOBAO_REQUIRED_SHEETS)
+    finally:
+        workbook.close()
+
+
+def test_keep_only_sheets_fails_when_required_sheet_is_missing(tmp_path):
+    source = tmp_path / "taobao_raw.xlsx"
+    output = tmp_path / "taobao_clean.xlsx"
+    make_workbook(source, ["全部账单汇总", "销售账单汇总"])
+
+    try:
+        keep_only_sheets(source, output, TAOBAO_REQUIRED_SHEETS)
+    except ValueError as exc:
+        assert "Missing required sheets" in str(exc)
+        assert "销售账单明细" in str(exc)
+    else:
+        raise AssertionError("Expected missing required sheet to fail")
+
+
+def test_extract_single_excel_from_zip_returns_the_only_workbook(tmp_path):
+    source_excel = tmp_path / "账单明细.xlsx"
+    make_workbook(source_excel, ["Sheet1"])
+    zip_path = tmp_path / "jd.zip"
+    output_dir = tmp_path / "extracted"
+    with zipfile.ZipFile(zip_path, "w") as archive:
+        archive.write(source_excel, arcname="inner/账单明细.xlsx")
+
+    extracted = extract_single_excel_from_zip(zip_path, output_dir)
+
+    assert extracted.name == "账单明细.xlsx"
+    assert extracted.exists()
+    workbook = load_workbook(extracted, read_only=True)
+    try:
+        assert workbook.sheetnames == ["Sheet1"]
+    finally:
+        workbook.close()

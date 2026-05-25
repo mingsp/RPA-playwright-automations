@@ -1,0 +1,22 @@
+id: finance-weekly-export
+name: 财务周数据导出
+category: finance
+owner: 财务自动化
+enabled: true
+schedule:
+  type: weekly
+  day_of_week: monday
+  time: "09:00"
+runtime:
+  type: conda
+  env: qnh-playwright
+working_directory: packages/finance-processing
+command:
+  - python
+  - scripts/run_weekly_finance_exports.py
+outputs:
+  artifact_root: F:\work\SpanAI-work\WorkSpace\playwright\business-data-processing\finance-processing
+retry:
+  max_attempts: 1
+  retry_interval_seconds: 300
+

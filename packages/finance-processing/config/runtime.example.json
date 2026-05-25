@@ -1,0 +1,7 @@
+{
+  "cdp_endpoint": "http://127.0.0.1:9224",
+  "output_dir": "F:\\work\\SpanAI-work\\WorkSpace\\playwright\\business-data-processing\\finance-processing",
+  "download_timeout_seconds": 1800,
+  "platforms": ["taobao", "jd", "douyin"]
+}
+
