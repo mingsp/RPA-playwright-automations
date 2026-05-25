@@ -8,12 +8,21 @@ from playwright.sync_api import Page
 from ..dates import compact_date
 from ..downloads import move_to_staging, snapshot_files, wait_for_new_download
 from ..paths import DeliveryPaths
-from ..ui import click_button, click_text, format_date, press_escape, require_not_login_page, set_chrome_download_dir, set_visible_input_values
+from ..ui import click_button, click_text, format_date, press_escape, require_not_login_page, row_texts, set_chrome_download_dir, set_visible_input_values
 from ..workbooks import copy_verified_file, extract_single_excel_from_zip
 from .models import ExportedFile
 
 
 JD_URL = "https://store.jddj.com/v3/financial/statement/newDownload"
+
+
+def _jd_export_failed(rows: list[str], end_compact: str) -> bool:
+    failure_tokens = ("导出失败", "生成失败", "下载失败")
+    return any(end_compact in row and any(token in row for token in failure_tokens) for row in rows)
+
+
+def _jd_export_ready(rows: list[str], end_compact: str) -> bool:
+    return any(end_compact in row and "下载" in row and not _jd_export_failed([row], end_compact) for row in rows)
 
 
 def _set_week_range(page: Page, start: date, end: date) -> None:
@@ -47,10 +56,10 @@ def export_jd(page: Page, paths: DeliveryPaths, start: date, end: date, timeout_
     end_compact = compact_date(end)
     waited = 0
     while waited < timeout_seconds:
-        body = page.locator("body").inner_text(timeout=30_000)
-        if "导出失败" in body or "失败" in body and end_compact in body:
+        rows = row_texts(page)
+        if _jd_export_failed(rows, end_compact):
             raise RuntimeError("JD export task failed according to export records.")
-        if end_compact in body and "下载" in body:
+        if _jd_export_ready(rows, end_compact):
             page.evaluate(
                 """(keyword) => {
                   const rows = Array.from(document.querySelectorAll('tr, .ant-table-row, .arco-table-tr, [role="row"]'));
@@ -83,4 +92,3 @@ def export_jd(page: Page, paths: DeliveryPaths, start: date, end: date, timeout_
         extracted = raw
     final = copy_verified_file(extracted, paths.final_file("jd", ".xlsx"))
     return ExportedFile("jd", raw, final, {"source_excel": str(extracted)})
-
