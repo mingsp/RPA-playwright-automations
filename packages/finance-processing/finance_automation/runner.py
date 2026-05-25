@@ -70,7 +70,13 @@ def run_exports(config: RunConfig) -> Manifest:
     manifest.write(paths.manifest_path)
 
     with sync_playwright() as playwright:
-        browser = playwright.chromium.connect_over_cdp(config.cdp_endpoint)
+        try:
+            browser = playwright.chromium.connect_over_cdp(config.cdp_endpoint)
+        except Exception as exc:
+            manifest.status = "failed"
+            manifest.platforms.append(PlatformRun(platform="browser", status="failed", error=str(exc)))
+            manifest.write(paths.manifest_path)
+            return manifest
         context = browser_context(browser)
         for platform in resolve_platforms(config.platform):
             page = context.new_page()
@@ -96,12 +102,9 @@ def run_exports(config: RunConfig) -> Manifest:
                 manifest.status = "failed"
                 manifest.write(paths.manifest_path)
                 if not config.continue_on_error:
-                    try:
+                    if not page.is_closed():
                         page.close()
-                    finally:
-                        if config.close_browser:
-                            browser.close()
-                    raise
+                    break
             finally:
                 if not page.is_closed():
                     page.close()
@@ -115,4 +118,3 @@ def run_exports(config: RunConfig) -> Manifest:
         manifest.status = "success"
     manifest.write(paths.manifest_path)
     return manifest
-
