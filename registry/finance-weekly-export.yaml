@@ -16,6 +16,12 @@ command:
   - scripts/run_weekly_finance_exports.py
 outputs:
   artifact_root: packages/finance-processing/outputs
+resources:
+  - chrome-profile:default
+  - account:taobao
+  - account:jd
+  - account:douyin
+  - output:finance-weekly
 retry:
   max_attempts: 1
   retry_interval_seconds: 300

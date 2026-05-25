@@ -9,6 +9,8 @@ Private Playwright automation scripts for SpanAI business workflows.
 - `packages/t1-processing`: reserved for T-1 business data jobs.
 - `registry`: YAML job definitions consumed by `automation-platform`.
 
+Registry files can also declare resource locks. The platform uses these locks to run unrelated jobs in parallel while keeping shared browser profiles, platform accounts, and output directories exclusive.
+
 ## Current Priority
 
 The first runnable workflow is `finance-weekly-export`. It exports the same previous Monday-to-Sunday date range from all three finance systems, writes local files first, and leaves DingTalk push for a later phase.
