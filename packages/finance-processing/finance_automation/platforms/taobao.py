@@ -10,7 +10,7 @@ from ..dates import compact_date
 from ..downloads import move_to_staging, snapshot_files, wait_for_new_download
 from ..paths import DeliveryPaths
 from ..ui import click_button, click_text, format_date, press_escape, require_not_login_page, set_chrome_download_dir, set_visible_input_values
-from ..workbooks import TAOBAO_REQUIRED_SHEETS, keep_only_sheets
+from ..workbooks import TAOBAO_BILL_DATE_COLUMNS, TAOBAO_REQUIRED_SHEETS, keep_only_sheets, validate_required_date_columns
 from .models import ExportedFile
 
 
@@ -115,4 +115,13 @@ def export_taobao(page: Page, paths: DeliveryPaths, start: date, end: date, time
     downloaded = wait_for_new_download(platform_dir, before, timeout_seconds=timeout_seconds)
     raw = move_to_staging(downloaded, platform_dir, f"taobao_raw_{compact_date(end)}{downloaded.suffix}")
     final = keep_only_sheets(raw, paths.final_file("taobao", ".xlsx"), TAOBAO_REQUIRED_SHEETS)
-    return ExportedFile("taobao", raw, final, {"kept_sheets": list(TAOBAO_REQUIRED_SHEETS)})
+    bill_date_validation = validate_required_date_columns(final, TAOBAO_BILL_DATE_COLUMNS, start, end)
+    return ExportedFile(
+        "taobao",
+        raw,
+        final,
+        {
+            "kept_sheets": list(TAOBAO_REQUIRED_SHEETS),
+            "bill_date_validation": bill_date_validation,
+        },
+    )

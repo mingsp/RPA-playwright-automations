@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import shutil
 import zipfile
+from datetime import date, datetime
 from pathlib import Path
 
+from openpyxl.utils.cell import column_index_from_string
 from openpyxl import load_workbook
 
 
@@ -14,6 +16,13 @@ TAOBAO_REQUIRED_SHEETS: tuple[str, ...] = (
     "激励账单",
     "账单字段说明",
 )
+
+TAOBAO_BILL_DATE_COLUMNS: dict[str, str] = {
+    "全部账单汇总": "A",
+    "销售账单汇总": "A",
+    "销售账单明细": "D",
+    "激励账单": "D",
+}
 
 EXCEL_SUFFIXES = {".xlsx", ".xlsm", ".xls"}
 
@@ -65,6 +74,55 @@ def keep_only_sheets(source: Path, output: Path, required_sheets: tuple[str, ...
     return output
 
 
+def validate_required_date_columns(
+    path: Path,
+    sheet_columns: dict[str, str],
+    start: date,
+    end: date,
+) -> dict[str, dict[str, str | int | None]]:
+    workbook = load_workbook(path, read_only=True, data_only=True)
+    summary: dict[str, dict[str, str | int | None]] = {}
+    try:
+        for sheet_name, column in sheet_columns.items():
+            if sheet_name not in workbook.sheetnames:
+                raise ValueError(f"Missing sheet for date validation: {sheet_name}")
+            worksheet = workbook[sheet_name]
+            values: list[date] = []
+            outside: list[str] = []
+            column_index = column_index_from_string(column)
+            for offset, (raw_value,) in enumerate(
+                worksheet.iter_rows(
+                    min_row=2,
+                    min_col=column_index,
+                    max_col=column_index,
+                    values_only=True,
+                ),
+                start=2,
+            ):
+                value = _coerce_date(raw_value)
+                if value is None:
+                    continue
+                values.append(value)
+                if value < start or value > end:
+                    outside.append(f"{sheet_name}!{column}{offset}={value.isoformat()}")
+                    if len(outside) >= 5:
+                        break
+            if outside:
+                raise ValueError(
+                    f"Date values outside expected range {start.isoformat()} to {end.isoformat()}: "
+                    + ", ".join(outside)
+                )
+            summary[sheet_name] = {
+                "column": column,
+                "count": len(values),
+                "min": min(values).isoformat() if values else None,
+                "max": max(values).isoformat() if values else None,
+            }
+    finally:
+        workbook.close()
+    return summary
+
+
 def extract_single_excel_from_zip(zip_path: Path, output_dir: Path) -> Path:
     validate_zip(zip_path)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -101,3 +159,24 @@ def copy_verified_file(source: Path, output: Path) -> Path:
         raise RuntimeError(f"Unsupported downloaded file type: {output}")
     return output
 
+
+def _coerce_date(value) -> date | None:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        for candidate in (text[:10], text[:8]):
+            try:
+                if len(candidate) == 10:
+                    return date.fromisoformat(candidate.replace("/", "-"))
+                if len(candidate) == 8 and candidate.isdigit():
+                    return datetime.strptime(candidate, "%Y%m%d").date()
+            except ValueError:
+                continue
+    return None

@@ -1,5 +1,6 @@
 from pathlib import Path
 import zipfile
+from datetime import date
 
 from openpyxl import Workbook, load_workbook
 
@@ -7,6 +8,7 @@ from finance_automation.workbooks import (
     TAOBAO_REQUIRED_SHEETS,
     extract_single_excel_from_zip,
     keep_only_sheets,
+    validate_required_date_columns,
 )
 
 
@@ -72,3 +74,46 @@ def test_extract_single_excel_from_zip_returns_the_only_workbook(tmp_path):
         assert workbook.sheetnames == ["Sheet1"]
     finally:
         workbook.close()
+
+
+def test_validate_required_date_columns_uses_bill_date_only(tmp_path):
+    source = tmp_path / "taobao.xlsx"
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "销售账单明细"
+    sheet.append(["门店ID", "门店名称", "城市", "账单日期", "入账日期", "订单序号", "订单号", "订单创建时间", "订单完成时间"])
+    sheet.append(["1", "店铺", "城市", "2026-05-24", "2026-05-27", "1", "order-1", "2026-05-24 23:56:06", "2026-05-25 00:13:39"])
+    workbook.save(source)
+
+    summary = validate_required_date_columns(
+        source,
+        {"销售账单明细": "D"},
+        date(2026, 5, 18),
+        date(2026, 5, 24),
+    )
+
+    assert summary["销售账单明细"]["min"] == "2026-05-24"
+    assert summary["销售账单明细"]["max"] == "2026-05-24"
+
+
+def test_validate_required_date_columns_rejects_out_of_range_bill_date(tmp_path):
+    source = tmp_path / "taobao.xlsx"
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "销售账单汇总"
+    sheet.append(["账单日期", "入账日期"])
+    sheet.append(["2026-05-25", "2026-05-28"])
+    workbook.save(source)
+
+    try:
+        validate_required_date_columns(
+            source,
+            {"销售账单汇总": "A"},
+            date(2026, 5, 18),
+            date(2026, 5, 24),
+        )
+    except ValueError as exc:
+        assert "outside expected range" in str(exc)
+        assert "2026-05-25" in str(exc)
+    else:
+        raise AssertionError("Expected out-of-range bill date to fail")
