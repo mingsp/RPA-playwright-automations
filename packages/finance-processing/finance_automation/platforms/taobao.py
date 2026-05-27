@@ -9,7 +9,7 @@ from playwright.sync_api import Page
 from ..dates import compact_date
 from ..downloads import TEMP_DOWNLOAD_SUFFIXES, move_to_staging, new_download_candidates, snapshot_files, validate_download
 from ..paths import DeliveryPaths
-from ..ui import click_button, click_text, format_date, press_escape, require_not_login_page, set_chrome_download_dir, set_visible_input_values
+from ..ui import click_button, click_text, format_date, press_escape, require_not_login_page, set_chrome_download_dir
 from ..workbooks import TAOBAO_BILL_DATE_COLUMNS, TAOBAO_REQUIRED_SHEETS, keep_only_sheets, validate_required_date_columns
 from .models import ExportedFile, PendingExport
 
@@ -30,8 +30,80 @@ def _settlement_frame(page: Page, timeout_seconds: int = 30) -> Any:
 
 def _set_week_range(shell_page: Page, bill_frame: Any, start: date, end: date) -> None:
     bill_frame.get_by_text("账单时间", exact=False).first.wait_for(state="visible", timeout=30_000)
-    set_visible_input_values(bill_frame, [format_date(start), format_date(end)])
+    _select_taobao_date_range(shell_page, bill_frame, start, end)
     press_escape(shell_page)
+    _verify_taobao_date_range(bill_frame, start, end)
+
+
+def _select_taobao_date_range(shell_page: Page, bill_frame: Any, start: date, end: date) -> None:
+    bill_frame.locator('input[placeholder="开始日期"]').click(timeout=10_000)
+    shell_page.wait_for_timeout(500)
+    for index, value in enumerate((start, end)):
+        _click_taobao_date_cell(bill_frame, format_date(value))
+        _wait_for_taobao_date_value(shell_page, bill_frame, index, format_date(value))
+
+
+def _click_taobao_date_cell(bill_frame: Any, value: str) -> None:
+    selector = f'.ant-picker-dropdown td[title="{value}"] .ant-picker-cell-inner'
+    if hasattr(bill_frame, "evaluate"):
+        clicked = bill_frame.evaluate(
+            """(selector) => {
+              const candidates = Array.from(document.querySelectorAll(selector))
+                .filter((el) => {
+                  const rect = el.getBoundingClientRect();
+                  const style = window.getComputedStyle(el);
+                  return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
+                });
+              const target = candidates[0];
+              if (!target) return false;
+              target.click();
+              return true;
+            }""",
+            selector,
+        )
+        if clicked:
+            return
+    bill_frame.locator(selector).click(timeout=10_000)
+
+
+def _taobao_date_values(bill_frame: Any) -> list[str]:
+    return list(
+        bill_frame.evaluate(
+            """() => Array.from(document.querySelectorAll('input'))
+              .filter((input) => input.placeholder.includes('日期'))
+              .map((input) => input.value)
+            """
+        )
+    )
+
+
+def _wait_for_taobao_date_value(
+    shell_page: Page,
+    bill_frame: Any,
+    index: int,
+    expected: str,
+    timeout_seconds: int = 10,
+) -> None:
+    if not hasattr(bill_frame, "evaluate"):
+        shell_page.wait_for_timeout(500)
+        return
+    deadline = time.monotonic() + timeout_seconds
+    last_values: list[str] = []
+    while time.monotonic() < deadline:
+        last_values = _taobao_date_values(bill_frame)
+        if len(last_values) > index and last_values[index] == expected:
+            return
+        shell_page.wait_for_timeout(300)
+    raise RuntimeError(f"Taobao date input {index} was not applied. Expected {expected}, got {last_values}")
+
+
+def _verify_taobao_date_range(bill_frame: Any, start: date, end: date) -> None:
+    if not hasattr(bill_frame, "evaluate"):
+        return
+    expected = [format_date(start), format_date(end)]
+    actual = _taobao_date_values(bill_frame)
+    if actual[:2] != expected:
+        raise RuntimeError(f"Taobao date range was not applied. Expected {expected}, got {actual[:2]}")
 
 
 def _select_all_store_and_city(shell_page: Page, bill_frame: Any) -> None:

@@ -9,7 +9,7 @@ from playwright.sync_api import Page
 from ..dates import compact_date
 from ..downloads import download_url_to_file
 from ..paths import DeliveryPaths
-from ..ui import click_button, click_text, format_date, press_escape, require_not_login_page, set_chrome_download_dir
+from ..ui import click_button, click_text, format_date, press_escape, require_not_login_page, set_chrome_download_dir, wait_for_any_text
 from ..workbooks import JD_BILL_DATE_COLUMNS, copy_verified_file, extract_single_excel_from_zip, validate_required_date_columns
 from .models import ExportedFile, PendingExport
 
@@ -202,7 +202,8 @@ def submit_jd_export(page: Page, paths: DeliveryPaths, start: date, end: date, t
     page.wait_for_timeout(5_000)
     require_not_login_page(page)
 
-    click_text(page, "秒送账单下载", timeout=15_000)
+    wait_for_any_text(page, ("秒送账单下载", "账单下载"), timeout_seconds=60)
+    click_text(page, "秒送账单下载", timeout=60_000)
     click_text(page, "订单明细", timeout=10_000)
     click_text(page, "全部", timeout=10_000)
     click_text(page, "账期时间", timeout=10_000)
