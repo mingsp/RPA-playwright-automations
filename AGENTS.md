@@ -4,7 +4,7 @@
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues for `SpanAI-Automation/playwright-automations`. See `docs/agents/issue-tracker.md`.
+Issues are tracked in GitHub Issues for `codewith1024/RPA-playwright-automations`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
