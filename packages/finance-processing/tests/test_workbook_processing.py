@@ -5,6 +5,7 @@ from datetime import date
 from openpyxl import Workbook, load_workbook
 
 from finance_automation.workbooks import (
+    JD_BILL_DATE_COLUMNS,
     TAOBAO_REQUIRED_SHEETS,
     extract_single_excel_from_zip,
     keep_only_sheets,
@@ -117,3 +118,33 @@ def test_validate_required_date_columns_rejects_out_of_range_bill_date(tmp_path)
         assert "2026-05-25" in str(exc)
     else:
         raise AssertionError("Expected out-of-range bill date to fail")
+
+
+def test_validate_required_date_columns_uses_jd_billing_period_not_payment_dates(tmp_path):
+    source = tmp_path / "jd.xlsx"
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "com.jd.o2o.settlement.domain.dt"
+    sheet.append(["订单基础信息"] * 82)
+    headers = [""] * 82
+    headers[10] = "下单时间"
+    headers[69] = "账期"
+    headers[77] = "预计付款日期"
+    sheet.append(headers)
+    row = [""] * 82
+    row[10] = "2026-05-17 23:45:15"
+    row[69] = "2026-05-24"
+    row[77] = "2026-05-29"
+    sheet.append(row)
+    workbook.save(source)
+
+    summary = validate_required_date_columns(
+        source,
+        JD_BILL_DATE_COLUMNS,
+        date(2026, 5, 18),
+        date(2026, 5, 24),
+    )
+
+    assert summary["com.jd.o2o.settlement.domain.dt"]["column"] == "BR"
+    assert summary["com.jd.o2o.settlement.domain.dt"]["min"] == "2026-05-24"
+    assert summary["com.jd.o2o.settlement.domain.dt"]["max"] == "2026-05-24"

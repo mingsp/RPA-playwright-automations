@@ -24,6 +24,10 @@ TAOBAO_BILL_DATE_COLUMNS: dict[str, str] = {
     "激励账单": "D",
 }
 
+JD_BILL_DATE_COLUMNS: dict[str, str] = {
+    "com.jd.o2o.settlement.domain.dt": "BR",
+}
+
 EXCEL_SUFFIXES = {".xlsx", ".xlsm", ".xls"}
 
 

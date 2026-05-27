@@ -10,7 +10,7 @@ from ..dates import compact_date
 from ..downloads import download_url_to_file
 from ..paths import DeliveryPaths
 from ..ui import click_button, click_text, format_date, press_escape, require_not_login_page, set_chrome_download_dir
-from ..workbooks import copy_verified_file, extract_single_excel_from_zip
+from ..workbooks import JD_BILL_DATE_COLUMNS, copy_verified_file, extract_single_excel_from_zip, validate_required_date_columns
 from .models import ExportedFile, PendingExport
 
 
@@ -250,6 +250,16 @@ def submit_jd_export(page: Page, paths: DeliveryPaths, start: date, end: date, t
         else:
             extracted = raw
         final = copy_verified_file(extracted, paths.final_file("jd", ".xlsx"))
-        return ExportedFile("jd", raw, final, {"source_excel": str(extracted), "record_id": str(record.get("id"))})
+        billing_period_validation = validate_required_date_columns(final, JD_BILL_DATE_COLUMNS, start, end)
+        return ExportedFile(
+            "jd",
+            raw,
+            final,
+            {
+                "source_excel": str(extracted),
+                "record_id": str(record.get("id")),
+                "billing_period_validation": billing_period_validation,
+            },
+        )
 
     return PendingExport(platform="jd", page=page, collect=collect)
