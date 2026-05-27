@@ -8,18 +8,26 @@ Private Playwright automation scripts for SpanAI business workflows.
 - `packages/realtime-processing`: reserved for realtime business data jobs.
 - `packages/t1-processing`: reserved for T-1 business data jobs.
 - `registry`: YAML job definitions consumed by `automation-platform`.
+- `docs/setup-finance.md`: detailed finance script installation, Chrome CDP, manual run, and troubleshooting guide.
 
 Registry files can also declare resource locks. The platform uses these locks to run unrelated jobs in parallel while keeping shared browser profiles, platform accounts, and output directories exclusive.
 
 ## Current Priority
 
-The first runnable workflow is `finance-weekly-export`. It exports the same previous Monday-to-Sunday date range from all three finance systems, writes local files first, and leaves DingTalk push for a later phase.
+The first runnable workflow is `finance-weekly-export`. It exports the same previous Monday-to-Sunday date range from all three finance systems. When the platform is configured with DingTalk delivery, the platform pushes the final three files to the target group after a successful run.
 
 Set machine-specific paths through environment variables rather than committing them:
 
 ```powershell
 $env:SPANAI_FINANCE_OUTPUT_DIR = "<finance-output-directory>"
 $env:SPANAI_PYTHON = "<path-to-qnh-playwright-python>"
+```
+
+Install finance script dependencies:
+
+```powershell
+Set-Location .\packages\finance-processing
+python -m pip install -r requirements.txt
 ```
 
 Run finance tests from the package directory:
