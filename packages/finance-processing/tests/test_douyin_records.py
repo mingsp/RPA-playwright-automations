@@ -1,4 +1,9 @@
-from finance_automation.platforms.douyin import _douyin_matching_ready_record, _douyin_record_download_url
+from finance_automation.platforms.douyin import (
+    _douyin_export_limit_reached,
+    _douyin_matching_ready_record,
+    _douyin_record_download_url,
+    _douyin_records_to_delete_count,
+)
 
 
 def test_douyin_record_download_url_reads_file_url():
@@ -35,3 +40,20 @@ def test_douyin_matching_ready_record_prefers_target_download_id():
     )
 
     assert record is records[1]
+
+
+def test_douyin_records_to_delete_count_keeps_room_for_new_exports():
+    records = [{"download_id": str(index)} for index in range(30)]
+
+    assert _douyin_records_to_delete_count(records, target_count=25) == 5
+    assert _douyin_records_to_delete_count(records[:24], target_count=25) == 0
+
+
+def test_douyin_export_limit_reached_detects_platform_limit_message():
+    payload = {
+        "status_code": 224000002,
+        "status_msg": "最多仅支持30个待下载文件，请删除部分历史文件后重试",
+    }
+
+    assert _douyin_export_limit_reached(payload) is True
+    assert _douyin_export_limit_reached({"status_code": 0}) is False

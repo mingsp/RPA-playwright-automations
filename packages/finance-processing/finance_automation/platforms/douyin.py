@@ -17,6 +17,8 @@ DOUYIN_URL = "https://life.douyin.com/p/finance/transaction-bills?groupid=185045
 DOUYIN_EXPORT_RECORDS_URL = "https://life.douyin.com/p/fulfillsettle/export_records/801?groupid=1850455515913228"
 DOUYIN_ASYNC_DOWNLOAD_MARKER = "download_bill_async"
 DOUYIN_DOWNLOAD_LIST_MARKER = "download/list"
+DOUYIN_EXPORT_LIMIT_STATUS_CODE = 224000002
+DOUYIN_RECORD_TARGET_COUNT = 25
 
 
 def _douyin_record_download_url(record: dict) -> str | None:
@@ -28,6 +30,16 @@ def _douyin_record_failed(record: dict) -> bool:
     status = record.get("status")
     status_text = str(record.get("status_msg") or record.get("status_desc") or "")
     return status in {3, "3"} or any(token in status_text for token in ("失败", "删除", "过期"))
+
+
+def _douyin_records_to_delete_count(records: list[dict], target_count: int = DOUYIN_RECORD_TARGET_COUNT) -> int:
+    return max(0, len(records) - target_count)
+
+
+def _douyin_export_limit_reached(payload: dict) -> bool:
+    status_code = payload.get("status_code") or (payload.get("BaseResp") or {}).get("StatusCode")
+    status_message = str(payload.get("status_msg") or (payload.get("BaseResp") or {}).get("StatusMessage") or "")
+    return status_code in {DOUYIN_EXPORT_LIMIT_STATUS_CODE, str(DOUYIN_EXPORT_LIMIT_STATUS_CODE)} or "最多仅支持30" in status_message
 
 
 def _douyin_matching_ready_record(records: list[dict], file_name: str, target_download_id: str | None = None) -> dict | None:
@@ -60,6 +72,31 @@ def _click_douyin_text(page: Page, text: str, timeout_seconds: int = 15) -> None
             """(text) => {
               const candidates = Array.from(document.querySelectorAll('button, a, span, div, label'))
                 .filter((el) => (el.innerText || '').replace(/\\s+/g, ' ').trim() === text)
+                .filter((el) => {
+                  const rect = el.getBoundingClientRect();
+                  const style = window.getComputedStyle(el);
+                  return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
+                });
+              const target = candidates[candidates.length - 1];
+              if (!target) return false;
+              target.click();
+              return true;
+            }""",
+            text,
+        )
+        if clicked:
+            return
+        page.wait_for_timeout(500)
+    raise TimeoutError(f"Visible Douyin text not found: {text}")
+
+
+def _click_last_douyin_text(page: Page, text: str, timeout_seconds: int = 15) -> None:
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        clicked = page.evaluate(
+            """(text) => {
+              const candidates = Array.from(document.querySelectorAll('button, a, span, div, label'))
+                .filter((el) => (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim() === text)
                 .filter((el) => {
                   const rect = el.getBoundingClientRect();
                   const style = window.getComputedStyle(el);
@@ -196,21 +233,41 @@ def _confirm_export(page: Page) -> tuple[str, str, list[dict]]:
 def _open_douyin_export_records(page: Page) -> None:
     page.bring_to_front()
     for _attempt in range(2):
+        setattr(page, "_spanai_douyin_download_records", None)
+        setattr(page, "_spanai_douyin_download_list_url", "")
+
+        def capture_download_list(response) -> None:
+            try:
+                if DOUYIN_DOWNLOAD_LIST_MARKER not in response.url:
+                    return
+                payload = response.json()
+                setattr(page, "_spanai_douyin_download_list_url", response.url)
+                setattr(page, "_spanai_douyin_download_records", list(payload.get("download_infos") or []))
+            except Exception:
+                return
+
+        page.on("response", capture_download_list)
         page.goto(DOUYIN_EXPORT_RECORDS_URL, wait_until="domcontentloaded", timeout=60_000)
         deadline = time.monotonic() + 30
         while time.monotonic() < deadline:
             _remove_douyin_skeleton(page)
-            observed = page.evaluate(
-                """(marker) => performance.getEntriesByType('resource')
-                  .some((entry) => entry.name.includes(marker))""",
-                DOUYIN_DOWNLOAD_LIST_MARKER,
-            )
-            if observed:
+            if getattr(page, "_spanai_douyin_download_records", None) is not None:
+                try:
+                    page.remove_listener("response", capture_download_list)
+                except Exception:
+                    pass
                 return
             page.wait_for_timeout(1_000)
+        try:
+            page.remove_listener("response", capture_download_list)
+        except Exception:
+            pass
 
 
 def _fetch_douyin_download_records(page: Page) -> list[dict]:
+    cached_records = getattr(page, "_spanai_douyin_download_records", None)
+    if cached_records is not None:
+        return list(cached_records)
     list_url = page.evaluate(
         """(marker) => {
           const entries = performance.getEntriesByType('resource')
@@ -221,7 +278,12 @@ def _fetch_douyin_download_records(page: Page) -> list[dict]:
         DOUYIN_DOWNLOAD_LIST_MARKER,
     )
     if not list_url:
+        list_url = str(getattr(page, "_spanai_douyin_download_list_url", "") or "")
+    if not list_url:
         _open_douyin_export_records(page)
+        cached_records = getattr(page, "_spanai_douyin_download_records", None)
+        if cached_records is not None:
+            return list(cached_records)
         list_url = page.evaluate(
             """(marker) => {
               const entries = performance.getEntriesByType('resource')
@@ -241,7 +303,28 @@ def _fetch_douyin_download_records(page: Page) -> list[dict]:
         }""",
         list_url,
     )
-    return list(payload.get("download_infos") or [])
+    records = list(payload.get("download_infos") or [])
+    setattr(page, "_spanai_douyin_download_records", records)
+    setattr(page, "_spanai_douyin_download_list_url", list_url)
+    return records
+
+
+def _ensure_douyin_export_record_capacity(page: Page, target_count: int = DOUYIN_RECORD_TARGET_COUNT) -> None:
+    _open_douyin_export_records(page)
+    max_deletions = 10
+    for _index in range(max_deletions):
+        records = _fetch_douyin_download_records(page)
+        if not _douyin_records_to_delete_count(records, target_count):
+            return
+        _click_last_douyin_text(page, "删除", timeout_seconds=10)
+        page.wait_for_timeout(500)
+        with page.expect_response(lambda response: "download/delete" in response.url, timeout=20_000):
+            _click_last_douyin_text(page, "确认删除", timeout_seconds=10)
+        setattr(page, "_spanai_douyin_download_records", None)
+        page.wait_for_timeout(1_000)
+    records = _fetch_douyin_download_records(page)
+    if _douyin_records_to_delete_count(records, target_count):
+        raise RuntimeError(f"Douyin export records remained above capacity after cleanup: {len(records)}")
 
 
 def _wait_for_douyin_download_record(
@@ -287,6 +370,11 @@ def export_douyin(page: Page, paths: DeliveryPaths, start: date, end: date, time
 def submit_douyin_export(page: Page, paths: DeliveryPaths, start: date, end: date, timeout_seconds: int) -> PendingExport:
     platform_dir = paths.staging_dir / "douyin"
     set_chrome_download_dir(page, platform_dir)
+    page.goto(DOUYIN_URL, wait_until="domcontentloaded", timeout=60_000)
+    page.wait_for_timeout(8_000)
+    _remove_douyin_skeleton(page)
+    require_not_login_page(page)
+    _ensure_douyin_export_record_capacity(page)
     page.goto(DOUYIN_URL, wait_until="domcontentloaded", timeout=60_000)
     page.wait_for_timeout(8_000)
     _remove_douyin_skeleton(page)
