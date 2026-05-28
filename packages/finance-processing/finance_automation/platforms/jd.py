@@ -9,7 +9,16 @@ from playwright.sync_api import Page
 from ..dates import compact_date
 from ..downloads import download_url_to_file
 from ..paths import DeliveryPaths
-from ..ui import click_button, click_text, format_date, press_escape, require_not_login_page, set_chrome_download_dir, wait_for_any_text
+from ..ui import (
+    click_button,
+    click_text,
+    format_date,
+    goto_with_retries,
+    press_escape,
+    set_chrome_download_dir,
+    wait_for_any_text,
+    wait_for_manual_login,
+)
 from ..workbooks import JD_BILL_DATE_COLUMNS, copy_verified_file, extract_single_excel_from_zip, validate_required_date_columns
 from .models import ExportedFile, PendingExport
 
@@ -198,9 +207,13 @@ def export_jd(page: Page, paths: DeliveryPaths, start: date, end: date, timeout_
 def submit_jd_export(page: Page, paths: DeliveryPaths, start: date, end: date, timeout_seconds: int) -> PendingExport:
     platform_dir = paths.staging_dir / "jd"
     set_chrome_download_dir(page, platform_dir)
-    page.goto(JD_URL, wait_until="domcontentloaded", timeout=60_000)
+    goto_with_retries(page, JD_URL, "京东秒送")
     page.wait_for_timeout(5_000)
-    require_not_login_page(page)
+    wait_for_manual_login(
+        page,
+        "京东秒送",
+        lambda: any(text in page.locator("body").inner_text(timeout=5_000) for text in ("秒送账单下载", "账单下载")),
+    )
 
     wait_for_any_text(page, ("秒送账单下载", "账单下载"), timeout_seconds=60)
     click_text(page, "秒送账单下载", timeout=60_000)

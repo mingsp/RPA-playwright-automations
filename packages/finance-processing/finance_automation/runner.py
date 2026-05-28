@@ -8,6 +8,7 @@ from typing import Callable
 
 from playwright.sync_api import sync_playwright
 
+from .chrome import ensure_cdp_browser
 from .dates import last_complete_week, parse_week_start, week_end
 from .manifest import Manifest, PlatformRun
 from .paths import DeliveryPaths, default_output_dir
@@ -54,6 +55,7 @@ class RunConfig:
     download_timeout_seconds: int = 1800
     continue_on_error: bool = False
     close_browser: bool = False
+    auto_launch_browser: bool = True
 
 
 def resolve_week(week_start_value: str | None = None) -> tuple[date, date]:
@@ -111,6 +113,15 @@ def run_exports(config: RunConfig) -> Manifest:
         output_dir=str(paths.week_dir),
     )
     manifest.write(paths.manifest_path)
+
+    try:
+        if config.auto_launch_browser:
+            ensure_cdp_browser(config.cdp_endpoint)
+    except Exception as exc:
+        manifest.status = "failed"
+        manifest.platforms.append(PlatformRun(platform="browser", status="failed", error=str(exc)))
+        manifest.write(paths.manifest_path)
+        return manifest
 
     with sync_playwright() as playwright:
         try:

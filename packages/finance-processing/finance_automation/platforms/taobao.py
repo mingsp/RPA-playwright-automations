@@ -10,7 +10,15 @@ from playwright.sync_api import Page
 from ..dates import compact_date
 from ..downloads import TEMP_DOWNLOAD_SUFFIXES, move_to_staging, new_download_candidates, snapshot_files, validate_download
 from ..paths import DeliveryPaths
-from ..ui import click_button, click_text, format_date, press_escape, require_not_login_page, set_chrome_download_dir
+from ..ui import (
+    click_button,
+    click_text,
+    format_date,
+    goto_with_retries,
+    press_escape,
+    set_chrome_download_dir,
+    wait_for_manual_login,
+)
 from ..workbooks import (
     TAOBAO_BILL_DATE_COLUMNS,
     TAOBAO_REQUIRED_SHEETS,
@@ -599,9 +607,13 @@ def submit_taobao_export(page: Page, paths: DeliveryPaths, start: date, end: dat
 
 
 def _prepare_taobao_export_form(page: Page, start: date, end: date) -> Any:
-    page.goto(TAOBAO_URL, wait_until="domcontentloaded", timeout=60_000)
+    goto_with_retries(page, TAOBAO_URL, "淘宝闪购")
     page.wait_for_timeout(12_000)
-    require_not_login_page(page)
+    wait_for_manual_login(
+        page,
+        "淘宝闪购",
+        lambda: any("eb_settlement_bill" in frame.url for frame in page.frames),
+    )
     bill_frame = _settlement_frame(page)
     _set_week_range(page, bill_frame, start, end)
     _select_all_store_and_city(page, bill_frame)

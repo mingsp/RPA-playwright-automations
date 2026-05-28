@@ -10,18 +10,21 @@ The first stage writes verified local files only. Set `SPANAI_FINANCE_OUTPUT_DIR
 
 ```powershell
 $env:SPANAI_FINANCE_OUTPUT_DIR = "<finance-output-directory>"
+$env:SPANAI_DOUYIN_GROUP_ID = "<douyin-laike-group-id>"
 ```
 
 For a run date of 2026-05-25, the exported business window is 2026-05-18 to 2026-05-24. The same previous Monday-Sunday range is used no matter which weekday the script runs on.
 
 ## Run
 
-Start or connect to a Google Chrome session that is already logged in to all three merchant backends and exposes a CDP endpoint, then run:
+The runner first checks the configured browser endpoint. If it is not available, it starts the dedicated automation Chrome profile automatically, then runs:
 
 ```powershell
 conda activate qnh-playwright
 python .\scripts\run_weekly_finance_exports.py --platform all --cdp-endpoint http://127.0.0.1:9224
 ```
+
+If another Chrome window is already using the same automation profile and the automation endpoint cannot be opened, close that Chrome window and run the task again. The script keeps using the package-local automation profile unless `SPANAI_CHROME_USER_DATA_DIR` is set.
 
 To test a known week:
 

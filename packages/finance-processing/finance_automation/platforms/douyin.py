@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import time
 from datetime import date
 
@@ -8,17 +9,29 @@ from playwright.sync_api import Page
 from ..dates import compact_date
 from ..downloads import download_url_to_file
 from ..paths import DeliveryPaths
-from ..ui import format_date, press_escape, require_not_login_page, set_chrome_download_dir
+from ..ui import format_date, goto_with_retries, press_escape, set_chrome_download_dir, wait_for_manual_login
 from ..workbooks import copy_verified_file
 from .models import ExportedFile, PendingExport
 
 
-DOUYIN_URL = "https://life.douyin.com/p/finance/transaction-bills?groupid=1850455515913228"
-DOUYIN_EXPORT_RECORDS_URL = "https://life.douyin.com/p/fulfillsettle/export_records/801?groupid=1850455515913228"
+DOUYIN_GROUP_ID_ENV = "SPANAI_DOUYIN_GROUP_ID"
+DOUYIN_FINANCE_URL = "https://life.douyin.com/p/finance/transaction-bills"
+DOUYIN_EXPORT_RECORDS_URL = "https://life.douyin.com/p/fulfillsettle/export_records/801"
 DOUYIN_ASYNC_DOWNLOAD_MARKER = "download_bill_async"
 DOUYIN_DOWNLOAD_LIST_MARKER = "download/list"
 DOUYIN_EXPORT_LIMIT_STATUS_CODE = 224000002
 DOUYIN_RECORD_TARGET_COUNT = 25
+
+
+def _douyin_group_id() -> str:
+    group_id = os.environ.get(DOUYIN_GROUP_ID_ENV, "").strip()
+    if not group_id:
+        raise RuntimeError(f"{DOUYIN_GROUP_ID_ENV} is required for Douyin Laike finance automation.")
+    return group_id
+
+
+def _douyin_url(base_url: str) -> str:
+    return f"{base_url}?groupid={_douyin_group_id()}"
 
 
 def _douyin_record_download_url(record: dict) -> str | None:
@@ -247,7 +260,7 @@ def _open_douyin_export_records(page: Page) -> None:
                 return
 
         page.on("response", capture_download_list)
-        page.goto(DOUYIN_EXPORT_RECORDS_URL, wait_until="domcontentloaded", timeout=60_000)
+        goto_with_retries(page, _douyin_url(DOUYIN_EXPORT_RECORDS_URL), "抖音来客导出记录")
         deadline = time.monotonic() + 30
         while time.monotonic() < deadline:
             _remove_douyin_skeleton(page)
@@ -370,15 +383,15 @@ def export_douyin(page: Page, paths: DeliveryPaths, start: date, end: date, time
 def submit_douyin_export(page: Page, paths: DeliveryPaths, start: date, end: date, timeout_seconds: int) -> PendingExport:
     platform_dir = paths.staging_dir / "douyin"
     set_chrome_download_dir(page, platform_dir)
-    page.goto(DOUYIN_URL, wait_until="domcontentloaded", timeout=60_000)
+    goto_with_retries(page, _douyin_url(DOUYIN_FINANCE_URL), "抖音来客")
     page.wait_for_timeout(8_000)
     _remove_douyin_skeleton(page)
-    require_not_login_page(page)
+    _ensure_douyin_finance_page(page)
     _ensure_douyin_export_record_capacity(page)
-    page.goto(DOUYIN_URL, wait_until="domcontentloaded", timeout=60_000)
+    goto_with_retries(page, _douyin_url(DOUYIN_FINANCE_URL), "抖音来客")
     page.wait_for_timeout(8_000)
     _remove_douyin_skeleton(page)
-    require_not_login_page(page)
+    _ensure_douyin_finance_page(page)
 
     _click_douyin_text(page, "日汇总", timeout_seconds=30)
     _set_week_range(page, start, end)
@@ -418,3 +431,25 @@ def submit_douyin_export(page: Page, paths: DeliveryPaths, start: date, end: dat
         return None
 
     return PendingExport(platform="douyin", page=page, collect=collect)
+
+
+def _douyin_finance_ready(page: Page) -> bool:
+    text = page.locator("body").inner_text(timeout=5_000)
+    return "日汇总" in text or "导出账单" in text or "账单明细" in text
+
+
+def _ensure_douyin_finance_page(page: Page) -> None:
+    wait_for_manual_login(page, "抖音来客", lambda: _douyin_finance_ready(page) or _douyin_logged_in(page))
+    if _douyin_finance_ready(page):
+        return
+    goto_with_retries(page, _douyin_url(DOUYIN_FINANCE_URL), "抖音来客")
+    page.wait_for_timeout(8_000)
+    _remove_douyin_skeleton(page)
+    wait_for_manual_login(page, "抖音来客", lambda: _douyin_finance_ready(page))
+
+
+def _douyin_logged_in(page: Page) -> bool:
+    if "/login" in page.url:
+        return False
+    text = page.locator("body").inner_text(timeout=5_000)
+    return "首页" in text and "财务管理" in text

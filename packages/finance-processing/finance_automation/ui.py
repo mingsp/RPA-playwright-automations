@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import os
 import time
 from datetime import date
 from pathlib import Path
-from typing import Iterable
+from typing import Callable, Iterable
 
 from playwright.sync_api import Browser, BrowserContext, Page, TimeoutError as PlaywrightTimeoutError
 
@@ -11,6 +12,10 @@ from .downloads import snapshot_files, wait_for_new_download
 
 
 LOGIN_SECONDARY_TOKENS = ("验证码", "扫码登录", "密码")
+DEFAULT_LOGIN_WAIT_SECONDS = 900
+DEFAULT_NAVIGATION_ATTEMPTS = 3
+DEFAULT_NAVIGATION_TIMEOUT_MS = 120_000
+DEFAULT_NAVIGATION_RETRY_DELAY_MS = 5_000
 
 
 def browser_context(browser: Browser) -> BrowserContext:
@@ -31,11 +36,67 @@ def set_chrome_download_dir(page: Page, download_dir: Path) -> None:
     session.send("Browser.setDownloadBehavior", {"behavior": "allow", "downloadPath": str(download_dir)})
 
 
+def goto_with_retries(
+    page: Page,
+    url: str,
+    platform_name: str,
+    *,
+    wait_until: str = "domcontentloaded",
+    timeout: int = DEFAULT_NAVIGATION_TIMEOUT_MS,
+    attempts: int = DEFAULT_NAVIGATION_ATTEMPTS,
+    retry_delay_ms: int = DEFAULT_NAVIGATION_RETRY_DELAY_MS,
+) -> None:
+    errors: list[str] = []
+    for attempt in range(1, max(1, attempts) + 1):
+        try:
+            page.goto(url, wait_until=wait_until, timeout=timeout)
+            return
+        except Exception as exc:
+            errors.append(f"第 {attempt} 次: {exc}")
+            if attempt >= max(1, attempts):
+                break
+            page.wait_for_timeout(retry_delay_ms)
+    detail = "\n".join(errors)
+    raise RuntimeError(f"{platform_name} 页面进入失败，已重试 {max(1, attempts)} 次。\n{detail}")
+
+
 def require_not_login_page(page: Page) -> None:
     text = page.locator("body").inner_text(timeout=30_000)
     login_like = "登录" in text and any(token in text for token in LOGIN_SECONDARY_TOKENS)
     if login_like and "导出" not in text:
         raise RuntimeError(f"Current page appears to require login or captcha: {page.url}")
+
+
+def wait_for_manual_login(
+    page: Page,
+    platform_name: str,
+    ready: Callable[[], bool],
+    *,
+    timeout_seconds: int | None = None,
+    poll_interval_seconds: int = 3,
+) -> None:
+    timeout = timeout_seconds if timeout_seconds is not None else _login_wait_seconds()
+    deadline = time.monotonic() + timeout
+    last_error = ""
+    while time.monotonic() <= deadline:
+        try:
+            if ready():
+                return
+        except Exception as exc:
+            last_error = str(exc)
+        page.wait_for_timeout(max(0, poll_interval_seconds * 1000))
+    detail = f" Last readiness error: {last_error}" if last_error else ""
+    raise RuntimeError(f"{platform_name} 登录未在 {timeout} 秒内完成，请在自动化浏览器中完成登录后重新运行。{detail}")
+
+
+def _login_wait_seconds() -> int:
+    raw = os.environ.get("SPANAI_LOGIN_WAIT_SECONDS")
+    if not raw:
+        return DEFAULT_LOGIN_WAIT_SECONDS
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        return DEFAULT_LOGIN_WAIT_SECONDS
 
 
 def first_visible_text(page: Page, text: str, timeout: int = 10_000):

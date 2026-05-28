@@ -263,7 +263,7 @@ def test_taobao_adopts_existing_pending_export_without_duplicate_submit(tmp_path
     events: list[str] = []
 
     monkeypatch.setattr(taobao, "set_chrome_download_dir", lambda *_args: events.append("download-dir"))
-    monkeypatch.setattr(taobao, "require_not_login_page", lambda _page: events.append("login-check"))
+    monkeypatch.setattr(taobao, "wait_for_manual_login", lambda *_args, **_kwargs: events.append("login-wait"))
     monkeypatch.setattr(taobao, "_settlement_frame", lambda *_args, **_kwargs: frame)
     monkeypatch.setattr(taobao, "_set_week_range", lambda *_args: events.append("date-range"))
     monkeypatch.setattr(taobao, "_select_all_store_and_city", lambda *_args: events.append("all-store"))
@@ -291,7 +291,7 @@ def test_taobao_submits_new_export_only_after_no_existing_record(tmp_path, monke
     events: list[str] = []
 
     monkeypatch.setattr(taobao, "set_chrome_download_dir", lambda *_args: events.append("download-dir"))
-    monkeypatch.setattr(taobao, "require_not_login_page", lambda _page: events.append("login-check"))
+    monkeypatch.setattr(taobao, "wait_for_manual_login", lambda *_args, **_kwargs: events.append("login-wait"))
     monkeypatch.setattr(taobao, "_settlement_frame", lambda *_args, **_kwargs: frame)
     monkeypatch.setattr(taobao, "_set_week_range", lambda *_args: events.append("date-range"))
     monkeypatch.setattr(taobao, "_select_all_store_and_city", lambda *_args: events.append("all-store"))

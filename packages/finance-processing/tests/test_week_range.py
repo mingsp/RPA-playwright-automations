@@ -39,6 +39,8 @@ def test_parse_week_start_requires_monday():
 
 
 def test_run_exports_writes_failed_manifest_when_cdp_connection_fails(tmp_path, monkeypatch):
+    monkeypatch.setattr("finance_automation.runner.ensure_cdp_browser", lambda *_args, **_kwargs: None)
+
     class FakeChromium:
         def connect_over_cdp(self, _endpoint):
             raise RuntimeError("connect ECONNREFUSED 127.0.0.1:9224")
@@ -131,6 +133,7 @@ def test_run_exports_submits_all_platforms_before_collecting(tmp_path, monkeypat
         return _submit
 
     monkeypatch.setattr("finance_automation.runner.sync_playwright", lambda: FakeSyncPlaywright())
+    monkeypatch.setattr("finance_automation.runner.ensure_cdp_browser", lambda *_args, **_kwargs: events.append("ensure:browser"))
     monkeypatch.setattr(
         "finance_automation.runner.PLATFORM_SUBMITTERS",
         {
@@ -150,7 +153,8 @@ def test_run_exports_submits_all_platforms_before_collecting(tmp_path, monkeypat
     )
 
     assert manifest.status == "success"
-    assert events[:6] == [
+    assert events[:7] == [
+        "ensure:browser",
         "submit:taobao",
         "submit:jd",
         "submit:douyin",

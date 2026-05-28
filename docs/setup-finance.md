@@ -19,7 +19,8 @@ conda activate qnh-playwright
 Install package dependencies:
 
 ```powershell
-Set-Location C:\SpanAI-Automation\playwright-automations\packages\finance-processing
+$env:SPANAI_HOME = "<spanai-automation-workspace>"
+Set-Location (Join-Path $env:SPANAI_HOME "playwright-automations\packages\finance-processing")
 python -m pip install -r requirements.txt
 ```
 
@@ -28,8 +29,9 @@ python -m pip install -r requirements.txt
 Choose a local output directory:
 
 ```powershell
-$env:SPANAI_FINANCE_OUTPUT_DIR = "C:\SpanAI-Automation\finance-outputs"
+$env:SPANAI_FINANCE_OUTPUT_DIR = Join-Path $env:SPANAI_HOME "finance-outputs"
 $env:SPANAI_CDP_ENDPOINT = "http://127.0.0.1:9224"
+$env:SPANAI_DOUYIN_GROUP_ID = "<douyin-laike-group-id>"
 ```
 
 Final files are written under:
@@ -38,21 +40,25 @@ Final files are written under:
 %SPANAI_FINANCE_OUTPUT_DIR%\exports\<week-start>_<week-end>
 ```
 
-## 3. Start Chrome CDP
+## 3. Browser Login Environment
 
-Start a reusable Chrome automation profile:
+By default, the finance runner automatically starts a dedicated logged-in Chrome profile when the browser automation endpoint is not available.
+
+For script debugging, you can still start a reusable Chrome automation profile manually:
 
 ```powershell
-Set-Location C:\SpanAI-Automation\playwright-automations\packages\finance-processing
+Set-Location (Join-Path $env:SPANAI_HOME "playwright-automations\packages\finance-processing")
 .\scripts\launch_chrome_cdp.ps1
 ```
 
 If the profile is new, log in once to all three merchant systems in the opened Chrome window. The login state remains in that local profile until the profile is deleted or the merchant platform expires the session.
 
+If another Chrome window is already using the same automation profile and the automation endpoint cannot be opened, close that Chrome window and run the task again.
+
 ## 4. Run All Platforms
 
 ```powershell
-Set-Location C:\SpanAI-Automation\playwright-automations\packages\finance-processing
+Set-Location (Join-Path $env:SPANAI_HOME "playwright-automations\packages\finance-processing")
 conda activate qnh-playwright
 python .\scripts\run_weekly_finance_exports.py --platform all --cdp-endpoint http://127.0.0.1:9224
 ```
@@ -91,14 +97,14 @@ The runner submits all platform exports first and then polls downloads in the ba
 ## 7. Tests
 
 ```powershell
-Set-Location C:\SpanAI-Automation\playwright-automations\packages\finance-processing
+Set-Location (Join-Path $env:SPANAI_HOME "playwright-automations\packages\finance-processing")
 conda activate qnh-playwright
 python -m pytest -q
 ```
 
 ## 8. Troubleshooting
 
-- Chrome CDP connection fails: restart Chrome through `scripts\launch_chrome_cdp.ps1` and keep the window open.
+- Browser connection fails: close normal Chrome windows that use the same profile, then rerun the task or start Chrome through `scripts\launch_chrome_cdp.ps1`.
 - Merchant page asks for login: log in again in the Chrome CDP window.
 - Taobao date looks wrong: verify the bill-date validation in `manifest.json`; non-bill fields such as payment date may be later than the bill week.
 - Douyin pending-record limit appears: the script clears old export records before submitting a new export; rerun after cleanup.

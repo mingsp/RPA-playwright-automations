@@ -22,6 +22,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--download-timeout-seconds", type=int, default=1800)
     parser.add_argument("--continue-on-error", action="store_true")
     parser.add_argument("--close-browser", action="store_true", help="Close the remote Chrome after the run.")
+    parser.add_argument("--no-auto-launch-browser", action="store_true", help="Do not start Chrome automatically when CDP is unavailable.")
     return parser.parse_args()
 
 
@@ -35,6 +36,7 @@ def main() -> int:
         download_timeout_seconds=args.download_timeout_seconds,
         continue_on_error=args.continue_on_error,
         close_browser=args.close_browser,
+        auto_launch_browser=not args.no_auto_launch_browser,
     )
     manifest = run_exports(config)
     print(json.dumps(json.loads(Path(config.output_dir / "exports" / f"{manifest.week_start}_{manifest.week_end}" / "manifest.json").read_text(encoding="utf-8")), ensure_ascii=False, indent=2))
