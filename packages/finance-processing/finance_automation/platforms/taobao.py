@@ -507,9 +507,7 @@ def submit_taobao_export(page: Page, paths: DeliveryPaths, start: date, end: dat
     bill_frame = _prepare_taobao_export_form(page, start, end)
     existing_status = _inspect_existing_taobao_export(page, date_keyword, end_keyword)
     bill_frame = _settlement_frame(page, timeout_seconds=10)
-    if existing_status == "clicked":
-        state["download_clicked"] = True
-    elif existing_status in {"pending", "not_ready", "records_not_ready"}:
+    if existing_status in {"ready", "pending", "not_ready", "records_not_ready"}:
         state["download_clicked"] = False
     elif existing_status in {"not_found", "failed"}:
         bill_frame = _prepare_taobao_export_form(page, start, end)
@@ -617,7 +615,12 @@ def _inspect_existing_taobao_export(page: Page, date_keyword: str, end_keyword: 
     bill_frame = _settlement_frame(page, timeout_seconds=10)
     last_status = "not_found"
     for attempt in range(3):
-        status = _click_ready_taobao_download(bill_frame, date_keyword, end_keyword)
+        status = _click_ready_taobao_download(
+            bill_frame,
+            date_keyword,
+            end_keyword,
+            click_download=False,
+        )
         if status != "not_found":
             return status
         last_status = status
@@ -631,10 +634,11 @@ def _click_ready_taobao_download(
     bill_frame: Any,
     date_keyword: str,
     end_keyword: str,
+    click_download: bool = True,
 ) -> str:
     return str(
         bill_frame.evaluate(
-            """({ start, end }) => {
+            """({ start, end, clickDownload }) => {
               const normalize = (value) => (value || '').replace(/\\s+/g, ' ').trim();
               const isRow = (el) => {
                 if (!el) return false;
@@ -664,6 +668,9 @@ def _click_ready_taobao_download(
                 const downloadActions = Array.from(statusCell.querySelectorAll('a')).filter((el) => normalize(el.innerText) === '下载');
                 if (downloadActions.length) {
                   const action = downloadActions[downloadActions.length - 1];
+                  if (!clickDownload) {
+                    return 'ready';
+                  }
                   action.click();
                   return 'clicked';
                 }
@@ -706,7 +713,7 @@ def _click_ready_taobao_download(
               }
               return 'not_ready';
             }""",
-            {"start": date_keyword, "end": end_keyword},
+            {"start": date_keyword, "end": end_keyword, "clickDownload": click_download},
         )
     )
 
