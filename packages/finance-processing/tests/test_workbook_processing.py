@@ -9,6 +9,7 @@ from finance_automation.workbooks import (
     TAOBAO_REQUIRED_SHEETS,
     extract_single_excel_from_zip,
     keep_only_sheets,
+    validate_min_sheet_rows,
     validate_required_date_columns,
 )
 
@@ -148,3 +149,22 @@ def test_validate_required_date_columns_uses_jd_billing_period_not_payment_dates
     assert summary["com.jd.o2o.settlement.domain.dt"]["column"] == "BR"
     assert summary["com.jd.o2o.settlement.domain.dt"]["min"] == "2026-05-24"
     assert summary["com.jd.o2o.settlement.domain.dt"]["max"] == "2026-05-24"
+
+
+def test_validate_min_sheet_rows_rejects_small_taobao_single_store_export(tmp_path):
+    source = tmp_path / "taobao.xlsx"
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "销售账单明细"
+    sheet.append(["账单日期"])
+    for _index in range(2):
+        sheet.append(["2026-05-24"])
+    workbook.save(source)
+
+    try:
+        validate_min_sheet_rows(source, {"销售账单明细": 10_000})
+    except ValueError as exc:
+        assert "row count is too small" in str(exc)
+        assert "expected at least 10000" in str(exc)
+    else:
+        raise AssertionError("Expected small Taobao export to fail")

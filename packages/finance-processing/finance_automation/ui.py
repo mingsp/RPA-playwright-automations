@@ -10,7 +10,7 @@ from playwright.sync_api import Browser, BrowserContext, Page, TimeoutError as P
 from .downloads import snapshot_files, wait_for_new_download
 
 
-LOGIN_TOKENS = ("登录", "验证码", "扫码", "密码")
+LOGIN_SECONDARY_TOKENS = ("验证码", "扫码登录", "密码")
 
 
 def browser_context(browser: Browser) -> BrowserContext:
@@ -33,7 +33,8 @@ def set_chrome_download_dir(page: Page, download_dir: Path) -> None:
 
 def require_not_login_page(page: Page) -> None:
     text = page.locator("body").inner_text(timeout=30_000)
-    if any(token in text for token in LOGIN_TOKENS) and "导出" not in text:
+    login_like = "登录" in text and any(token in text for token in LOGIN_SECONDARY_TOKENS)
+    if login_like and "导出" not in text:
         raise RuntimeError(f"Current page appears to require login or captcha: {page.url}")
 
 

@@ -127,6 +127,26 @@ def validate_required_date_columns(
     return summary
 
 
+def validate_min_sheet_rows(path: Path, sheet_min_rows: dict[str, int]) -> dict[str, dict[str, int]]:
+    workbook = load_workbook(path, read_only=True, data_only=True)
+    summary: dict[str, dict[str, int]] = {}
+    try:
+        for sheet_name, min_rows in sheet_min_rows.items():
+            if sheet_name not in workbook.sheetnames:
+                raise ValueError(f"Missing sheet for row-count validation: {sheet_name}")
+            worksheet = workbook[sheet_name]
+            data_rows = max(0, worksheet.max_row - 1)
+            summary[sheet_name] = {"rows": data_rows, "min_rows": min_rows}
+            if data_rows < min_rows:
+                raise ValueError(
+                    f"{sheet_name} row count is too small for all-store Taobao export: "
+                    f"{data_rows} rows, expected at least {min_rows}"
+                )
+    finally:
+        workbook.close()
+    return summary
+
+
 def extract_single_excel_from_zip(zip_path: Path, output_dir: Path) -> Path:
     validate_zip(zip_path)
     output_dir.mkdir(parents=True, exist_ok=True)

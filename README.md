@@ -9,6 +9,7 @@ Private Playwright automation scripts for SpanAI business workflows.
 - `packages/t1-processing`: reserved for T-1 business data jobs.
 - `registry`: YAML job definitions consumed by `automation-platform`.
 - `docs/setup-finance.md`: detailed finance script installation, Chrome CDP, manual run, and troubleshooting guide.
+- `docs/finance-taobao-yingdao-flow.md`: Yingdao source-of-truth mapping for the Taobao Flash finance export flow.
 
 Registry files can also declare resource locks. The platform uses these locks to run unrelated jobs in parallel while keeping shared browser profiles, platform accounts, and output directories exclusive.
 
