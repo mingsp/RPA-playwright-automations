@@ -30,6 +30,7 @@ Treat the XBot/Yingdao flow package as the source of truth for an existing migra
    - Waiting conditions: modal disappears, table row appears, status changes, network response arrives, file stabilizes.
    - Outputs: files, rows, fields, messages, manifests.
    - Failure states and retry/timeout policy.
+   - Platform placement: business category, folder, task name, schedule, resources, delivery target type.
 
 4. Isolate sensitive information.
    - Do not copy group IDs, robot settings, tokens, local disk paths, account names, passwords, cookies, or personal machine details from flow files into code, docs, issues, commits, or logs.
@@ -39,6 +40,7 @@ Treat the XBot/Yingdao flow package as the source of truth for an existing migra
 5. Choose the implementation pattern.
    - For export tasks, read `references/migration-patterns.md` and `references/async-export-idempotency.md`.
    - For flow parsing, read `references/xbot-flow-analysis.md`.
+   - For platform registration and UI integration, read `references/platform-integration.md`.
    - For prompts and handoff text, read `references/prompt-templates.md`.
    - For the finance example only, read `references/finance-case-study.md`.
 
@@ -47,6 +49,7 @@ Treat the XBot/Yingdao flow package as the source of truth for an existing migra
    - Run unit tests after code changes.
    - Run at least one real browser flow before calling the migration done.
    - Validate business outputs, not just process exit codes.
+   - For platform-managed tasks, run from the platform UI/API at least once and verify the run record, artifacts, and configured delivery.
 
 7. Record the migration.
    - Summarize completed business capability, real-run evidence, issues encountered, fixes, and next plan.
@@ -61,6 +64,8 @@ Treat the XBot/Yingdao flow package as the source of truth for an existing migra
 - Do not create duplicate export jobs when an existing same-scope job is already running or ready.
 - Do not wait on downloads by blocking other independent submissions when the workflow supports async collection.
 - Do not mark done without real output evidence.
+- Do not leave a migrated task as a loose script when the project requires platform operation.
+- Do not show implementation constraints, secrets, machine paths, or low-level selectors in business-facing platform UI.
 
 ## Completion Checklist
 
@@ -71,6 +76,7 @@ Treat the XBot/Yingdao flow package as the source of truth for an existing migra
 - Idempotency guards added for submit/export operations.
 - Files or captured data validated.
 - DingTalk/file delivery tested when requested.
+- Platform registry, business directory, schedule, resource locks, and delivery routing added when the task is platform-managed.
 - Tests pass.
 - Secret/local-path scan is clean.
 - GitHub commit uses the allowed account.

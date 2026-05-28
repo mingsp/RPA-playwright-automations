@@ -16,6 +16,7 @@ Run this before saying a migration is complete.
 - Files are complete and readable.
 - API-captured data matches expected fields and row counts.
 - Delivery target receives the expected files/messages when delivery is in scope.
+- Platform-managed tasks are triggered from the platform UI/API once before acceptance.
 
 ## Business Checks
 
@@ -24,6 +25,7 @@ Run this before saying a migration is complete.
 - Required sheets/fields/files are present.
 - Row counts or totals are plausible for the chosen scope.
 - Duplicate submit/export risks are handled.
+- The platform directory, folder, task name, schedule, and delivery route make sense to a business operator.
 
 ## Repository Checks
 

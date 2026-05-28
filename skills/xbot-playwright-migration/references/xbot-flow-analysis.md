@@ -11,6 +11,8 @@ Use the XBot package as the gold standard for existing business migrations.
 5. Search for browser selectors, URLs, API listeners, file paths, chat targets, and output handling.
 6. Compare against videos only after the flow is understood.
 
+If a flow package exists, do not start from a video or from manual guessing. The flow is the gold standard; videos are for confirming visual timing and missing UI context.
+
 ## What To Extract
 
 - Page URLs and route transitions.
@@ -40,3 +42,16 @@ Step | XBot node | Business action | Playwright action | Wait condition | Valida
 ```
 
 Do not start coding until this map explains the happy path and the known exception paths.
+
+## Precision Checks
+
+Before implementing, answer these from the flow:
+
+- What is clicked or typed first, second, and third?
+- Which step waits for data to appear before the next click?
+- Which popup or modal can appear, and how does the flow dismiss it?
+- Which export/download step is submit-only, and which step polls or refreshes?
+- Which Python snippets are business transforms versus helper plumbing?
+- Which variables are true business inputs, and which are local runtime details?
+
+If the Playwright script behavior differs from the flow, explain why before changing the sequence.

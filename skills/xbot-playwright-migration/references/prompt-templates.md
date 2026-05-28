@@ -29,6 +29,32 @@ Requirements:
 8. Summarize completed capability, real-run evidence, issues, fixes, and next plan.
 ```
 
+## Platform-Managed Migration Request
+
+```text
+Use $xbot-playwright-migration to migrate this Yingdao/XBot RPA task into the SpanAI automation platform.
+
+Business target:
+- Business domain:
+- Platform(s):
+- Source XBot package path:
+- Related docs:
+- Video path, if any:
+- Expected output:
+- Delivery target for this test:
+- Schedule/window rule:
+- Platform folder/category:
+
+Required process:
+1. Read docs and .dev/*.flow.json first; produce a neutral flow mapping before coding.
+2. Treat the XBot flow as the gold standard, but ignore secrets and old delivery targets inside it.
+3. Build the Playwright implementation around this business workflow, including waits, popups, idempotency, and validation.
+4. Register the task in the automation platform with business category, folder, schedule, resource locks, and delivery route.
+5. Keep business UI copy free of selectors, CDP details, local paths, and technical caveats.
+6. Run unit tests and at least one real platform-triggered run.
+7. Verify business outputs and delivery, then summarize completed capability, run evidence, issues, fixes, and next plan.
+```
+
 ## Implementation Plan Output
 
 ```text
@@ -39,6 +65,7 @@ Business model:
 - Outputs:
 - Validation:
 - Failure states:
+- Platform placement:
 
 Implementation:
 - Files/modules:

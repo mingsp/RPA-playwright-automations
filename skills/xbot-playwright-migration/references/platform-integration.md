@@ -1,0 +1,48 @@
+# Platform Integration
+
+Use this when a migrated task must be operated from the SpanAI automation platform instead of remaining a standalone script.
+
+## Task Placement
+
+Register each migrated task as a business capability:
+
+- `category`: finance, realtime, t1, operations, reports, or another business domain.
+- `folder`: a stable business folder under that category.
+- `name`: business-facing task name, not a technical script name.
+- `description`: what business output the task produces.
+- `schedule`: manual, weekly, daily, hourly, or disabled until accepted.
+- `resources`: browser profile, merchant account, output folder, database, or delivery channel locks.
+
+Do not put selectors, local paths, token names, CDP details, or troubleshooting caveats in the primary business UI.
+
+## Delivery Routing
+
+Treat delivery as task configuration:
+
+1. Declare a non-secret `delivery_target` id in the registry only when the task has a default route.
+2. Store real DingTalk app credentials, group ids, open conversation ids, webhooks, and database credentials only in ignored local config or environment variables.
+3. Let each task bind to the correct target because different business outputs may go to different groups, databases, or downstream systems.
+4. Never reuse delivery targets found in XBot flow packages unless the user explicitly provides them for the current test.
+
+## Execution Evidence
+
+For platform-managed tasks, record evidence from the platform run:
+
+- run id or timestamp;
+- business period or input scope;
+- produced artifact count and names;
+- delivery status;
+- validation summary;
+- issue and fix if the first run failed.
+
+Clear local execution records only when the user asks; do not hide failures during migration.
+
+## Parallel Execution
+
+Use resource locks to decide what can run at the same time:
+
+- Tasks sharing one Chrome profile or one merchant account should not run concurrently.
+- Independent platforms, accounts, or pure data-processing steps may run concurrently.
+- Export tasks should submit/adopt remote jobs first, then poll asynchronously when the business platform supports it.
+
+Parallelism is a platform scheduling concern; each script should still be idempotent and safe when retried.
