@@ -8,6 +8,7 @@ Private Playwright automation scripts for SpanAI business workflows.
 - `packages/realtime-processing`: reserved for realtime business data jobs.
 - `packages/t1-processing`: reserved for T-1 business data jobs.
 - `registry`: YAML job definitions consumed by `automation-platform`.
+- `skills/xbot-playwright-migration`: reusable Skill for migrating Yingdao/XBot RPA workflows into Playwright.
 - `docs/setup-finance.md`: detailed finance script installation, Chrome CDP, manual run, and troubleshooting guide.
 - `docs/finance-taobao-yingdao-flow.md`: Yingdao source-of-truth mapping for the Taobao Flash finance export flow.
 

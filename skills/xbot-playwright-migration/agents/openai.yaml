@@ -1,0 +1,7 @@
+interface:
+  display_name: "XBot Playwright Migration"
+  short_description: "Migrate XBot flows into Playwright"
+  default_prompt: "Use $xbot-playwright-migration to migrate this Yingdao/XBot RPA package into a validated Playwright automation."
+
+policy:
+  allow_implicit_invocation: true
