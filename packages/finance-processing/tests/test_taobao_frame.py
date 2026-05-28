@@ -1,6 +1,7 @@
 from datetime import date
 
 from finance_automation.platforms import taobao
+from finance_automation.paths import DeliveryPaths
 from finance_automation.platforms.taobao import _select_all_store_and_city, _set_week_range, _settlement_frame
 
 
@@ -197,3 +198,74 @@ def test_taobao_store_filter_is_set_to_all_for_export(monkeypatch):
     _select_all_store_and_city(shell_page, frame)
 
     assert frame.store_text == "全部"
+
+
+class SubmitPage:
+    def __init__(self) -> None:
+        self.events: list[str] = []
+
+    def goto(self, url: str, wait_until: str | None = None, timeout: int | None = None) -> None:
+        self.events.append(f"goto:{url}")
+
+    def wait_for_timeout(self, milliseconds: int) -> None:
+        self.events.append(f"wait:{milliseconds}")
+
+    def bring_to_front(self) -> None:
+        self.events.append("front")
+
+
+def test_taobao_adopts_existing_pending_export_without_duplicate_submit(tmp_path, monkeypatch):
+    page = SubmitPage()
+    frame = RecordingFrame()
+    paths = DeliveryPaths(tmp_path, date(2026, 5, 18), date(2026, 5, 24))
+    paths.prepare()
+    events: list[str] = []
+
+    monkeypatch.setattr(taobao, "set_chrome_download_dir", lambda *_args: events.append("download-dir"))
+    monkeypatch.setattr(taobao, "require_not_login_page", lambda _page: events.append("login-check"))
+    monkeypatch.setattr(taobao, "_settlement_frame", lambda *_args, **_kwargs: frame)
+    monkeypatch.setattr(taobao, "_set_week_range", lambda *_args: events.append("date-range"))
+    monkeypatch.setattr(taobao, "_select_all_store_and_city", lambda *_args: events.append("all-store"))
+    monkeypatch.setattr(taobao, "_open_export_records", lambda _page: events.append("open-records"))
+    monkeypatch.setattr(taobao, "_click_ready_taobao_download", lambda *_args: "pending")
+
+    def click_button(_frame, label: str, timeout: int | None = None) -> None:
+        events.append(f"click:{label}")
+
+    monkeypatch.setattr(taobao, "click_button", click_button)
+
+    task = taobao.submit_taobao_export(page, paths, date(2026, 5, 18), date(2026, 5, 24), 1800)
+
+    assert task.platform == "taobao"
+    assert "click:搜索" in events
+    assert "open-records" in events
+    assert "click:导出全部账单" not in events
+
+
+def test_taobao_submits_new_export_only_after_no_existing_record(tmp_path, monkeypatch):
+    page = SubmitPage()
+    frame = RecordingFrame()
+    paths = DeliveryPaths(tmp_path, date(2026, 5, 18), date(2026, 5, 24))
+    paths.prepare()
+    events: list[str] = []
+
+    monkeypatch.setattr(taobao, "set_chrome_download_dir", lambda *_args: events.append("download-dir"))
+    monkeypatch.setattr(taobao, "require_not_login_page", lambda _page: events.append("login-check"))
+    monkeypatch.setattr(taobao, "_settlement_frame", lambda *_args, **_kwargs: frame)
+    monkeypatch.setattr(taobao, "_set_week_range", lambda *_args: events.append("date-range"))
+    monkeypatch.setattr(taobao, "_select_all_store_and_city", lambda *_args: events.append("all-store"))
+    monkeypatch.setattr(taobao, "_open_export_records", lambda _page: events.append("open-records"))
+    monkeypatch.setattr(taobao, "_click_ready_taobao_download", lambda *_args: "not_found")
+    monkeypatch.setattr(taobao, "_refresh_taobao_export_records", lambda *_args: events.append("refresh-records"))
+
+    def click_button(_frame, label: str, timeout: int | None = None) -> None:
+        events.append(f"click:{label}")
+
+    monkeypatch.setattr(taobao, "click_button", click_button)
+
+    task = taobao.submit_taobao_export(page, paths, date(2026, 5, 18), date(2026, 5, 24), 1800)
+
+    assert task.platform == "taobao"
+    assert events.count("click:搜索") == 2
+    assert events.count("refresh-records") == 2
+    assert events.count("click:导出全部账单") == 1

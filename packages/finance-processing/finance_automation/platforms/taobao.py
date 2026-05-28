@@ -470,7 +470,7 @@ def _click_text_in_frame(bill_frame: Any, text: str) -> bool:
                 partialButtons[0].click();
                 return true;
               }
-              return true;
+              return false;
             }""",
             text,
         )
@@ -491,20 +491,7 @@ def export_taobao(page: Page, paths: DeliveryPaths, start: date, end: date, time
 def submit_taobao_export(page: Page, paths: DeliveryPaths, start: date, end: date, timeout_seconds: int) -> PendingExport:
     platform_dir = paths.staging_dir / "taobao"
     set_chrome_download_dir(page, platform_dir)
-    page.goto(TAOBAO_URL, wait_until="domcontentloaded", timeout=60_000)
-    page.wait_for_timeout(12_000)
-    require_not_login_page(page)
-    bill_frame = _settlement_frame(page)
-
-    _set_week_range(page, bill_frame, start, end)
-    _select_all_store_and_city(page, bill_frame)
-    click_button(bill_frame, "搜索", timeout=10_000)
-    page.wait_for_timeout(2_000)
-
     before = snapshot_files(platform_dir)
-    click_button(bill_frame, "导出全部账单", timeout=15_000)
-    page.wait_for_timeout(3_000)
-    _open_export_records(page)
 
     date_keyword = f"{format_date(start)}"
     end_keyword = f"{format_date(end)}"
@@ -516,6 +503,22 @@ def submit_taobao_export(page: Page, paths: DeliveryPaths, start: date, end: dat
         "records_opened": True,
         "open_attempts": 0,
     }
+
+    bill_frame = _prepare_taobao_export_form(page, start, end)
+    existing_status = _inspect_existing_taobao_export(page, date_keyword, end_keyword)
+    bill_frame = _settlement_frame(page, timeout_seconds=10)
+    if existing_status == "clicked":
+        state["download_clicked"] = True
+    elif existing_status in {"pending", "not_ready", "records_not_ready"}:
+        state["download_clicked"] = False
+    elif existing_status in {"not_found", "failed"}:
+        bill_frame = _prepare_taobao_export_form(page, start, end)
+        click_button(bill_frame, "导出全部账单", timeout=15_000)
+        page.wait_for_timeout(3_000)
+        _open_export_records(page)
+        bill_frame = _settlement_frame(page, timeout_seconds=10)
+    else:
+        raise RuntimeError(f"Unexpected Taobao export record status: {existing_status}")
 
     def collect() -> ExportedFile | None:
         nonlocal bill_frame
@@ -597,6 +600,33 @@ def submit_taobao_export(page: Page, paths: DeliveryPaths, start: date, end: dat
     return PendingExport(platform="taobao", page=page, collect=collect)
 
 
+def _prepare_taobao_export_form(page: Page, start: date, end: date) -> Any:
+    page.goto(TAOBAO_URL, wait_until="domcontentloaded", timeout=60_000)
+    page.wait_for_timeout(12_000)
+    require_not_login_page(page)
+    bill_frame = _settlement_frame(page)
+    _set_week_range(page, bill_frame, start, end)
+    _select_all_store_and_city(page, bill_frame)
+    click_button(bill_frame, "搜索", timeout=10_000)
+    page.wait_for_timeout(2_000)
+    return bill_frame
+
+
+def _inspect_existing_taobao_export(page: Page, date_keyword: str, end_keyword: str) -> str:
+    _open_export_records(page)
+    bill_frame = _settlement_frame(page, timeout_seconds=10)
+    last_status = "not_found"
+    for attempt in range(3):
+        status = _click_ready_taobao_download(bill_frame, date_keyword, end_keyword)
+        if status != "not_found":
+            return status
+        last_status = status
+        if attempt < 2:
+            _refresh_taobao_export_records(page, bill_frame)
+            bill_frame = _settlement_frame(page, timeout_seconds=10)
+    return last_status
+
+
 def _click_ready_taobao_download(
     bill_frame: Any,
     date_keyword: str,
@@ -638,30 +668,41 @@ def _click_ready_taobao_download(
                   return 'clicked';
                 }
               }
-              const firstRow = targetRows[0];
-              const firstCells = Array.from(firstRow.querySelectorAll('td'));
-              const firstStatusCell = firstCells[6] || firstCells[firstCells.length - 1];
-              if (!firstStatusCell) {
-                return 'not_ready';
+              let sawFailed = false;
+              let sawUnknownStatus = false;
+              for (const row of targetRows) {
+                const cells = Array.from(row.querySelectorAll('td'));
+                const statusCell = cells[6] || cells[cells.length - 1];
+                if (!statusCell) {
+                  sawUnknownStatus = true;
+                  continue;
+                }
+                const rowStatus = normalize(row.innerText);
+                const status = normalize(statusCell.innerText);
+                const pendingActions = Array.from(statusCell.querySelectorAll('span'))
+                  .filter((el) => normalize(el.innerText) === '下载');
+                if (
+                  pendingActions.length
+                  || rowStatus.includes('文件生成中')
+                  || rowStatus.includes('下载中')
+                  || rowStatus.includes('生成中')
+                  || rowStatus.includes('处理中')
+                ) {
+                  return 'pending';
+                }
+                if (rowStatus.includes('文件生成失败') || rowStatus.includes('生成失败')) {
+                  sawFailed = true;
+                  continue;
+                }
+                if (status !== '') {
+                  sawUnknownStatus = true;
+                }
               }
-              const rowStatus = normalize(firstRow.innerText);
-              const status = normalize(firstStatusCell.innerText);
-              if (rowStatus.includes('文件生成失败') || rowStatus.includes('生成失败')) {
-                return 'failed';
-              }
-              const pendingActions = Array.from(firstStatusCell.querySelectorAll('span'))
-                .filter((el) => normalize(el.innerText) === '下载');
-              if (
-                pendingActions.length
-                || rowStatus.includes('文件生成中')
-                || rowStatus.includes('下载中')
-                || rowStatus.includes('生成中')
-                || rowStatus.includes('处理中')
-              ) {
-                return 'pending';
-              }
-              if (status !== '') {
+              if (sawUnknownStatus) {
                 return 'records_not_ready';
+              }
+              if (sawFailed) {
+                return 'failed';
               }
               return 'not_ready';
             }""",
