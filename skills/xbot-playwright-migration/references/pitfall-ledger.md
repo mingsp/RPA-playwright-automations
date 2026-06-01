@@ -48,6 +48,7 @@ Use this before and during every migration. Each pitfall below happened or was e
 | --- | --- | --- | --- |
 | JD succeeds locally but artifact handling is incomplete. | The downloaded file is compressed and needs extraction before manifest/delivery. | Added zip extraction and manifest artifact handling. | Record output type per platform. |
 | Douyin run fails with missing group id env. | The URL requires a business group id that must not be committed. | Read group id from local environment and fail with a clear message if absent. | Preflight must list platform URL parameters and required local env. |
+| Douyin export records remain above capacity after cleanup. | The platform has a remote export-record limit, and a fixed cleanup cap may leave enough old records to block or falsely stop a new export. | Delete dynamically based on current record count; allow a new export when records are below the hard platform limit; fail only when no capacity remains. | For every platform with export-record limits, model hard limit, safety target, cleanup loop, and manual fallback. |
 | Merchant login state disappears in a new browser profile. | A new or server-side Chrome profile was launched instead of the trusted local profile. | Use the intended local Chrome automation profile and preserve it outside install/repo directories. | Separate server control plane from local Worker/browser executor. |
 
 ## 6. DingTalk Delivery Pitfalls

@@ -1,4 +1,5 @@
 from finance_automation.platforms.douyin import (
+    _douyin_capacity_allows_new_export,
     _douyin_export_limit_reached,
     _douyin_matching_ready_record,
     _douyin_record_download_url,
@@ -47,6 +48,11 @@ def test_douyin_records_to_delete_count_keeps_room_for_new_exports():
 
     assert _douyin_records_to_delete_count(records, target_count=25) == 5
     assert _douyin_records_to_delete_count(records[:24], target_count=25) == 0
+
+
+def test_douyin_capacity_allows_new_export_below_hard_limit():
+    assert _douyin_capacity_allows_new_export([{} for _ in range(27)]) is True
+    assert _douyin_capacity_allows_new_export([{} for _ in range(30)]) is False
 
 
 def test_douyin_export_limit_reached_detects_platform_limit_message():

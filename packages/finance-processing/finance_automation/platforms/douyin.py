@@ -21,6 +21,7 @@ DOUYIN_ASYNC_DOWNLOAD_MARKER = "download_bill_async"
 DOUYIN_DOWNLOAD_LIST_MARKER = "download/list"
 DOUYIN_EXPORT_LIMIT_STATUS_CODE = 224000002
 DOUYIN_RECORD_TARGET_COUNT = 25
+DOUYIN_RECORD_HARD_LIMIT = 30
 
 
 def _douyin_group_id() -> str:
@@ -47,6 +48,10 @@ def _douyin_record_failed(record: dict) -> bool:
 
 def _douyin_records_to_delete_count(records: list[dict], target_count: int = DOUYIN_RECORD_TARGET_COUNT) -> int:
     return max(0, len(records) - target_count)
+
+
+def _douyin_capacity_allows_new_export(records: list[dict], hard_limit: int = DOUYIN_RECORD_HARD_LIMIT) -> bool:
+    return len(records) < hard_limit
 
 
 def _douyin_export_limit_reached(payload: dict) -> bool:
@@ -324,9 +329,9 @@ def _fetch_douyin_download_records(page: Page) -> list[dict]:
 
 def _ensure_douyin_export_record_capacity(page: Page, target_count: int = DOUYIN_RECORD_TARGET_COUNT) -> None:
     _open_douyin_export_records(page)
-    max_deletions = 10
+    records = _fetch_douyin_download_records(page)
+    max_deletions = max(10, _douyin_records_to_delete_count(records, target_count) + 3)
     for _index in range(max_deletions):
-        records = _fetch_douyin_download_records(page)
         if not _douyin_records_to_delete_count(records, target_count):
             return
         _click_last_douyin_text(page, "删除", timeout_seconds=10)
@@ -335,8 +340,11 @@ def _ensure_douyin_export_record_capacity(page: Page, target_count: int = DOUYIN
             _click_last_douyin_text(page, "确认删除", timeout_seconds=10)
         setattr(page, "_spanai_douyin_download_records", None)
         page.wait_for_timeout(1_000)
+        records = _fetch_douyin_download_records(page)
     records = _fetch_douyin_download_records(page)
     if _douyin_records_to_delete_count(records, target_count):
+        if _douyin_capacity_allows_new_export(records):
+            return
         raise RuntimeError(f"Douyin export records remained above capacity after cleanup: {len(records)}")
 
 
