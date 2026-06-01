@@ -1,0 +1,34 @@
+# SpanAI Skills
+
+This directory contains Codex skills maintained for SpanAI automation migration work.
+
+## Current Skill Package
+
+The current migration skill package is:
+
+```text
+skills/xbot-playwright-migration/
+```
+
+It contains:
+
+- `SKILL.md`: main trigger, workflow, and routing rules.
+- `references/`: layered reference documents for preflight, XBot flow analysis, implementation, pitfalls, handoff, validation, and prompts.
+
+## Who Uses It
+
+Migration developers use `xbot-playwright-migration` to:
+
+- analyze Yingdao/XBot packages;
+- migrate one business workflow to Playwright;
+- validate the task locally;
+- prepare a clean handoff package for the platform owner;
+- record reusable pitfalls and fixes.
+
+Platform owners may also use the skill when integrating a completed migration into the automation platform.
+
+## Install Concept
+
+For Codex to discover the skill, the `xbot-playwright-migration` folder should be copied into the user's local Codex skills directory according to that user's own machine setup.
+
+Do not hard-code one developer's local path in this repository.

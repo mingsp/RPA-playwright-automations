@@ -80,9 +80,11 @@ Choose one primary pattern:
 
 Do not import a previous task's pattern without proving the current flow needs it.
 
-## 6. Platform Gate
+## 6. Platform Handoff Gate
 
-If the task should be managed by SpanAI Automation Platform, define:
+If the task should later be managed by SpanAI Automation Platform, ordinary migration developers prepare a handoff proposal. Platform owners perform the actual platform integration.
+
+Define:
 
 - Business directory and folder.
 - Task id and display name.
@@ -91,6 +93,7 @@ If the task should be managed by SpanAI Automation Platform, define:
 - Resource locks: Chrome profile, platform account, output directory, API quota, database table.
 - Delivery route id.
 - Worker requirements: Windows browser, local login, server-only control plane, or server execution.
+- Required local environment keys, without values.
 
 Business-facing pages must not display selectors, CDP ports, local paths, secrets, or implementation caveats.
 
@@ -104,8 +107,8 @@ This migration is done when <trigger> produces <business output> for <scope/wind
 
 Examples:
 
-- A weekly finance run is done when one platform run produces the expected three final files for the previous complete week and the target group receives them.
-- A realtime order monitor is done when the worker captures the required response fields, writes the expected rows, and the platform shows the run without duplicate processing.
+- A weekly finance migration handoff is done when a local run produces the expected final files for the target period, validation passes, delivery is tested if in scope, and the platform handoff proposal is complete.
+- A realtime order monitor handoff is done when the local runner captures the required response fields, writes or outputs validated rows without duplicate processing, and the handoff proposal lists schedule, resources, and destination type.
 
 This sentence becomes the final test target.
 

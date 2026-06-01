@@ -7,7 +7,7 @@ description: Use when migrating Yingdao/XBot/RPA packages, .flow.json files, rec
 
 ## Core Principle
 
-Existing Yingdao/XBot tasks must be migrated from the gold-standard flow, not from page guessing. Build a business-specific Playwright automation, isolate all secrets, prove it with real output, then register it as a platform-managed automation when the project requires management and scheduling.
+Existing Yingdao/XBot tasks must be migrated from the gold-standard flow, not from page guessing. Build a business-specific Playwright automation, isolate all secrets, prove it with real local output, and prepare a clean handoff package. Do not modify the automation platform unless the user explicitly asks for platform-owner work.
 
 If a complete XBot package exists, read `.dev/*.flow.json` and referenced Python before browser experiments. Video is visual confirmation, not the primary source of truth.
 
@@ -24,7 +24,7 @@ Read only the files needed for the current task:
 | Handle async exports | `references/async-export-idempotency.md` |
 | Implement robust Playwright | `references/implementation-playbook.md` |
 | Avoid repeated failures | `references/pitfall-ledger.md` |
-| Register in platform | `references/platform-integration.md` |
+| Prepare platform handoff | `references/platform-integration.md` |
 | Server/Worker/DingTalk acceptance | `references/platform-delivery-acceptance.md` |
 | Worker operations | `references/platform-worker-operations.md` |
 | Validate before done | `references/validation-checklist.md` |
@@ -54,7 +54,8 @@ Read only the files needed for the current task:
 5. Validate in layers.
    - Unit tests for date logic, selectors, request guards, file processing, idempotency, and platform view models.
    - Real browser run for the actual merchant/backend page.
-   - Platform-triggered run when the task belongs to the automation platform.
+   - A local command run that proves the migrated business task works on the developer machine.
+   - Platform-triggered run only when the user explicitly asks this agent to do platform-owner integration.
    - Real delivery or database write when delivery is in scope.
 
 6. Record reusable learning.
@@ -91,6 +92,7 @@ Read only the files needed for the current task:
 - Do not create duplicate export jobs within one run after submitting the same scope.
 - Do not block independent platforms while waiting for one large async export when the workflow supports submit-then-collect.
 - Do not mark a task complete because local files exist; platform runs and delivery may still be broken.
+- Do not ask ordinary migration developers to change `automation-platform`; they should deliver a tested script package, handoff notes, and a registry proposal for the platform owner.
 - Do not show selectors, CDP ports, local paths, or implementation constraints in business-facing UI.
 - Do not say DingTalk delivery is complete until the real target receives at least one file or message.
 
@@ -117,8 +119,8 @@ Stop and re-investigate when any appear:
 - Key filters and submit operations have guards.
 - Async export/download logic separates submit from collect where useful.
 - Files, rows, API fields, or messages are validated.
-- Platform registry, business folder, resource locks, schedule, and delivery route are configured when platform-managed.
-- A real UI/API platform run succeeds when the platform is in scope.
+- A platform handoff proposal is prepared when the task will later be managed by the automation platform.
+- A real UI/API platform run succeeds only when platform-owner integration is explicitly in scope.
 - Real DingTalk/database/downstream delivery succeeds when requested.
 - Tests pass.
 - Secret/local-path scan is clean.

@@ -27,14 +27,15 @@ Requirements:
 6. Use only the current user-provided delivery target and environment config.
 7. Choose the implementation pattern based on this business, not on previous finance work.
 8. Add idempotency for any submit/export operation.
-9. Run real browser validation and verify real outputs.
-10. Summarize completed capability, real-run evidence, issues, fixes, and next plan.
+9. Run local real browser validation and verify real outputs.
+10. Prepare the handoff package required by docs/migration-deliverable-standard.md.
+11. Summarize completed capability, real-run evidence, issues, fixes, and next plan.
 ```
 
-## Platform-Managed Migration Request
+## Platform Handoff Migration Request
 
 ```text
-Use $xbot-playwright-migration to migrate this Yingdao/XBot RPA task into the SpanAI automation platform.
+Use $xbot-playwright-migration to migrate this Yingdao/XBot RPA task and prepare a handoff package for the SpanAI automation platform owner.
 
 Business target:
 - Business domain:
@@ -53,10 +54,11 @@ Required process:
 3. Treat the XBot flow as the gold standard, but ignore secrets and old delivery targets inside it.
 4. Read the pitfall ledger and docs/rpa-migration-pitfalls-and-solutions.md, then list which historical pitfalls apply to this task.
 5. Build the Playwright implementation around this business workflow, including waits, popups, idempotency, and validation.
-6. Register the task in the automation platform with business category, folder, schedule, resource locks, and delivery route.
-7. Keep business UI copy free of selectors, CDP details, local paths, and technical caveats.
-8. Run unit tests and at least one real platform-triggered run.
-9. Verify business outputs and delivery, then summarize completed capability, run evidence, issues, fixes, and next plan.
+6. Prepare a non-secret platform handoff proposal with business category, folder, schedule, resource locks, command, and delivery route type.
+7. Do not modify automation-platform unless the user explicitly asks for platform-owner integration.
+8. Keep business-facing copy free of selectors, CDP details, local paths, and technical caveats.
+9. Run unit tests and at least one local real browser run.
+10. Verify business outputs and delivery, then summarize completed capability, run evidence, issues, fixes, handoff package, and next plan.
 ```
 
 ## Implementation Plan Output
@@ -69,7 +71,7 @@ Business model:
 - Outputs:
 - Validation:
 - Failure states:
-- Platform placement:
+- Platform handoff proposal:
 
 Implementation:
 - Files/modules:
@@ -90,6 +92,23 @@ Task pattern:
 Known pitfalls that apply:
 Sensitive values to isolate:
 Open questions before coding:
+```
+
+## Migration Deliverable Output
+
+```text
+Branch:
+Local run command:
+Test command and result:
+Real-run evidence:
+Business migration doc:
+Pitfall ledger update:
+Script entrypoint:
+Task directory:
+Manifest/output summary:
+Platform handoff proposal:
+Required local environment keys:
+Remaining risks:
 ```
 
 ## Issue Summary
@@ -124,8 +143,9 @@ Use this only after the user explicitly authorizes Codex to submit code.
 5. 运行相关测试。
 6. 确认当前业务迁移文档已更新。
 7. 确认 docs/rpa-migration-pitfalls-and-solutions.md 已记录本次遇到的问题和最终解决方案；如果没有新增通用坑，业务迁移文档里要写明。
-8. 如果有通用经验，确认 xbot-playwright-migration 的 pitfall-ledger 或 prompt-templates 已更新。
-9. 确认 GitHub 账号是 202010917129。
+8. 确认 docs/migration-deliverable-standard.md 要求的交付物已齐全。
+9. 如果有通用经验，确认 xbot-playwright-migration 的 pitfall-ledger 或 prompt-templates 已更新。
+10. 确认 GitHub 账号是 202010917129。
 
 如果检查通过：
 1. 分别提交 RPA-playwright-automations 和 RPA-automation-platform 中和本任务相关的改动。

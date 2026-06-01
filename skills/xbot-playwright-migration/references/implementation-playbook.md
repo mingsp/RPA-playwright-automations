@@ -30,13 +30,13 @@ packages/<domain>-processing/
   tests/
 ```
 
-For platform-managed tasks, add a registry file:
+For tasks that will later be platform-managed, ordinary migration developers should prepare a registry proposal:
 
 ```text
 registry/<task-id>.yaml
 ```
 
-The registry owns business metadata, schedule, command, resources, and delivery route id. It must not contain secrets.
+The registry proposal owns business metadata, schedule, command, resources, and delivery route id. It must not contain secrets. Do not commit platform changes unless the user explicitly asks for platform-owner integration.
 
 ## 3. Browser Readiness
 
@@ -144,7 +144,7 @@ Separate collection success from delivery success:
 
 If delivery fails after collection:
 
-- keep the platform run failed;
+- keep the run failed in the current execution surface;
 - preserve uploaded artifacts;
 - retry delivery with existing artifacts instead of rerunning browser collection;
 - fix configuration and restart long-running worker processes if they read env at startup.
@@ -159,8 +159,8 @@ Write focused tests for:
 - duplicate submit prevention;
 - download record matching;
 - file validation and sheet/field filtering;
-- registry and delivery status view models;
-- worker claim/upload/finish flow.
+- registry proposal and delivery route metadata;
+- worker claim/upload/finish flow when platform-owner integration is in scope.
 
 Real browser runs are still required for merchant sites. Unit tests reduce regression risk but cannot prove login, popup, and download behavior alone.
 
@@ -180,7 +180,8 @@ A migration is done only when:
 - the mapped flow is implemented;
 - unit tests pass;
 - a real browser run succeeds;
-- platform run succeeds when platform-managed;
+- local real browser run succeeds and the platform handoff proposal is complete;
+- platform run succeeds only when platform-owner integration is explicitly in scope;
 - real delivery/database write succeeds when in scope;
 - docs and skill lessons are updated;
 - secret/local-path scan is clean.

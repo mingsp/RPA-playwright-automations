@@ -30,8 +30,9 @@ Run this before saying a migration is complete.
 - Files are complete and readable.
 - API-captured data matches expected fields and row counts.
 - Delivery target receives the expected files/messages when delivery is in scope.
-- Platform-managed tasks are triggered from the platform UI/API once before acceptance.
-- For two-layer runs, a Worker claims the job and uploads logs, manifest, and artifacts.
+- Migration-developer acceptance requires a local command run that produces validated business output.
+- Platform UI/API acceptance is required only when the user explicitly asks for platform-owner integration.
+- For two-layer platform-owner runs, a Worker claims the job and uploads logs, manifest, and artifacts.
 
 ## 4. Business Checks
 
@@ -40,16 +41,16 @@ Run this before saying a migration is complete.
 - Required sheets/fields/files are present.
 - Row counts or totals are plausible for the chosen scope.
 - Duplicate submit/export risks are handled.
-- The platform directory, folder, task name, schedule, and delivery route make sense to a business operator.
+- The platform handoff proposal contains directory, folder, task name, schedule, resource locks, and delivery route type for the platform owner.
 
-## 5. Platform Checks
+## 5. Platform Handoff Checks
 
-- Registry entry appears in the correct business directory.
-- Task-level delivery route id is configured without secrets.
-- Resource locks are defined for shared Chrome profiles, accounts, outputs, and delivery bottlenecks.
-- Run history status matches real outcome.
-- UI does not show "pending configuration" when a local-worker delivery route is configured.
-- Business-facing screens do not expose selectors, local paths, secrets, CDP ports, or low-level implementation constraints.
+- A non-secret registry proposal is provided when the task will later enter the automation platform.
+- Task-level delivery route type is described without secrets.
+- Resource locks are proposed for shared Chrome profiles, accounts, outputs, and delivery bottlenecks.
+- Required local environment keys are listed without values.
+- Business-facing names and descriptions do not expose selectors, local paths, secrets, CDP ports, or low-level implementation constraints.
+- Actual platform UI/API run checks are done by the platform owner after handoff.
 
 ## 6. Repository Checks
 

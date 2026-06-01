@@ -9,7 +9,9 @@ Private Playwright automation scripts for SpanAI business workflows.
 - `packages/t1-processing`: reserved for T-1 business data jobs.
 - `registry`: YAML job definitions consumed by `automation-platform`.
 - `skills/xbot-playwright-migration`: reusable Skill for migrating Yingdao/XBot RPA workflows into Playwright.
+- `skills/README.md`: Skill package location and install concept for migration developers.
 - `docs/migration-skill-package-collection.md`: which migration Skill or supporting Skill to use at each development stage.
+- `docs/migration-deliverable-standard.md`: final handoff standard for a completed local migration project.
 - `docs/setup-finance.md`: detailed finance script installation, Chrome CDP, manual run, and troubleshooting guide.
 - `docs/finance-taobao-yingdao-flow.md`: Yingdao source-of-truth mapping for the Taobao Flash finance export flow.
 - `docs/finance-weekly-export-closure.md`: finance migration closure notes, real-run acceptance evidence, and reusable pitfalls.

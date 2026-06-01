@@ -1,10 +1,12 @@
-# Platform Integration
+# Platform Handoff
 
-Use this when a migrated task must be operated from the SpanAI automation platform instead of remaining a standalone script.
+Use this when a migrated task will eventually be operated from the SpanAI automation platform. Ordinary migration developers should prepare a platform handoff proposal; the platform owner integrates it into `automation-platform`.
 
-## Task Placement
+Do not edit `automation-platform` unless the user explicitly asks for platform-owner work.
 
-Register each migrated task as a business capability:
+## Task Placement Proposal
+
+Describe each migrated task as a business capability:
 
 - `category`: finance, realtime, t1, operations, reports, or another business domain.
 - `folder`: a stable business folder under that category.
@@ -14,6 +16,23 @@ Register each migrated task as a business capability:
 - `resources`: browser profile, merchant account, output folder, database, or delivery channel locks.
 
 Do not put selectors, local paths, token names, CDP details, or troubleshooting caveats in the primary business UI.
+
+Recommended handoff artifact:
+
+```text
+Platform handoff:
+- task id:
+- category/folder:
+- business name:
+- owner:
+- schedule:
+- command:
+- required local env keys:
+- resource locks:
+- delivery route type:
+- output artifacts:
+- validation summary:
+```
 
 ## Delivery Routing
 
@@ -29,7 +48,16 @@ For detailed delivery acceptance, read `references/platform-delivery-acceptance.
 
 ## Execution Evidence
 
-For platform-managed tasks, record evidence from the platform run:
+For migration developer handoff, record evidence from the local run:
+
+- local run command;
+- business period or input scope;
+- produced artifact count and names;
+- validation summary;
+- delivery status if delivery was part of local testing;
+- issue and fix if the first run failed.
+
+For platform-owner acceptance, record evidence from the platform run:
 
 - run id or timestamp;
 - business period or input scope;
@@ -50,4 +78,4 @@ Use resource locks to decide what can run at the same time:
 - Independent platforms, accounts, or pure data-processing steps may run concurrently.
 - Export tasks should submit/adopt remote jobs first, then poll asynchronously when the business platform supports it.
 
-Parallelism is a platform scheduling concern; each script should still be idempotent and safe when retried.
+Parallelism is a platform scheduling concern handled by the platform owner; each script should still be idempotent and safe when retried.

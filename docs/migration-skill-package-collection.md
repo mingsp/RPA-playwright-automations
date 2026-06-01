@@ -19,7 +19,8 @@
 | 判断任务属于导出、接口监听、页面操作还是混合流程 | `xbot-playwright-migration` | `references/migration-patterns.md` |
 | 处理远端导出、下载中心、重复提交、大文件等待 | `xbot-playwright-migration` | `references/async-export-idempotency.md`、`references/implementation-playbook.md` |
 | 真实运行失败、页面卡住、流程反复重试 | `superpowers:systematic-debugging` + `xbot-playwright-migration` | `docs/rpa-migration-pitfalls-and-solutions.md`、`references/pitfall-ledger.md` |
-| 修改自动化平台页面、目录、任务视图、运行记录 | `ui-ux-pro-max`、`build-web-apps:frontend-testing-debugging` | `automation-platform/docs/application-development-mechanism.md` |
+| 准备交付给平台负责人 | `xbot-playwright-migration` | `docs/migration-deliverable-standard.md`、`references/platform-integration.md` |
+| 平台负责人改造自动化平台页面、目录、任务视图、运行记录 | `ui-ux-pro-max`、`build-web-apps:frontend-testing-debugging` | `automation-platform/docs/application-development-mechanism.md` |
 | 需要新增或优化迁移 Skill | `skill-creator`、`superpowers:writing-skills` | `skills/xbot-playwright-migration/`、`docs/rpa-migration-pitfalls-and-solutions.md` |
 | 完成前声明“已完成/已修复/可提交” | `superpowers:verification-before-completion` | 相关测试输出、验收记录、长期坑库更新记录 |
 | GitHub 提交、PR、issue、协作开发 | `github:github` 或本地 Git 命令 | `automation-platform/docs/yingdao-app-migration-development-guide.md` 中的提交指令 |
@@ -29,6 +30,7 @@
 - 如果某个外部 Skill 在当前 Codex 环境不可用，Codex 应说明不可用，并使用同等流程手工完成。
 - `xbot-playwright-migration` 是业务迁移主 Skill，其他 Skill 是辅助能力。
 - 长期坑库不是 Skill，但在失败排查和提交收尾时必须读取。
+- 普通开发同事只负责本地迁移项目和交付包，不直接改造 `automation-platform`。平台接入由平台负责人统一处理。
 
 ## 3. 开发阶段使用顺序
 
@@ -72,7 +74,7 @@ xbot-playwright-migration
 ```text
 skills/xbot-playwright-migration/references/migration-patterns.md
 skills/xbot-playwright-migration/references/implementation-playbook.md
-skills/xbot-playwright-migration/references/platform-integration.md
+docs/migration-deliverable-standard.md
 ```
 
 产出：
@@ -83,7 +85,7 @@ skills/xbot-playwright-migration/references/platform-integration.md
 - Playwright 操作策略。
 - 等待、弹窗、下载、幂等策略。
 - 测试计划。
-- 平台 registry 接入计划。
+- 平台接入建议，不直接修改平台。
 
 ### 3.3 真实运行失败
 
@@ -108,7 +110,30 @@ skills/xbot-playwright-migration/references/pitfall-ledger.md
 - 不命中时对照影刀金标准做新的根因分析。
 - 禁止盲目反复刷新、重跑、重复提交导出。
 
-### 3.4 平台页面或交互改造
+### 3.4 交付给平台负责人
+
+让 Codex 使用：
+
+```text
+xbot-playwright-migration
+```
+
+适用：
+
+- 本地迁移脚本已经跑通。
+- 需要把任务交给平台负责人统一接入自动化平台。
+- 需要提供非敏感 registry 草案、资源锁、运行命令、环境变量 key、交付路由类型。
+
+要求：
+
+- 按 `docs/migration-deliverable-standard.md` 输出完整交付包。
+- 不直接修改 `RPA-automation-platform`。
+- 不写本机磁盘路径或真实密钥。
+- 平台接入建议只写非敏感信息。
+
+### 3.5 平台负责人页面或交互改造
+
+这一阶段不属于普通迁移同事的默认职责。只有平台负责人或被明确授权的人才执行。
 
 让 Codex 使用：
 
@@ -133,7 +158,7 @@ build-web-apps:frontend-testing-debugging
 - 任务按业务目录和业务分组组织。
 - 平台页面要能支持后续更多财务、实时、T-1 任务继续接入。
 
-### 3.5 更新 Skill 或经验库
+### 3.6 更新 Skill 或经验库
 
 让 Codex 使用：
 
@@ -157,7 +182,7 @@ skills/xbot-playwright-migration/references/pitfall-ledger.md
 skills/xbot-playwright-migration/references/prompt-templates.md
 ```
 
-### 3.6 提交前验收
+### 3.7 提交前验收
 
 让 Codex 使用：
 
@@ -171,6 +196,7 @@ github:github
 - 测试是否真的运行并通过。
 - 真实运行是否完成业务验收。
 - 平台运行是否完成。
+- 如果普通迁移同事未被授权改平台，检查平台接入建议是否完整，而不是要求平台运行完成。
 - 交付是否完成。
 - 业务迁移文档是否更新。
 - 长期坑库是否更新。
@@ -185,6 +211,7 @@ github:github
 | 文档 | 内容 |
 | --- | --- |
 | 当前业务迁移文档 | 影刀金标准、迁移设计、真实运行验收、业务输出、剩余风险。 |
+| `docs/migration-deliverable-standard.md` | 交付标准；每个业务都要按它自查。 |
 | `docs/rpa-migration-pitfalls-and-solutions.md` | 开发过程中遇到的问题、根因、最终解决方案、验证方式、复用条件。 |
 | `skills/xbot-playwright-migration/references/pitfall-ledger.md` | 如果问题有通用价值，写入精简坑表。 |
 | `skills/xbot-playwright-migration/references/prompt-templates.md` | 如果出现可复用的 Codex 指令，写入模板。 |
@@ -231,8 +258,9 @@ github:github
 3. skills/xbot-playwright-migration/references/xbot-flow-analysis.md
 4. skills/xbot-playwright-migration/references/pitfall-ledger.md
 5. docs/rpa-migration-pitfalls-and-solutions.md
+6. docs/migration-deliverable-standard.md
 
-然后基于我提供的影刀完整包、视频和业务说明，输出前置分析、影刀金标准流程、适用迁移模式、需要规避的历史坑和待确认问题。
+然后基于我提供的影刀完整包、视频和业务说明，输出前置分析、影刀金标准流程、适用迁移模式、需要规避的历史坑、待确认问题和最终交付物清单。
 确认前不要修改任何文件。
 ```
 
