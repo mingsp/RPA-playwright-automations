@@ -44,13 +44,23 @@ packages/<domain>-processing/
   README.md
 
 docs/
-  <task_name>-migration.md
+  tasks/
+    <domain>/
+      <folder>/
+        <task_id>-migration.md
+
+registry/
+  <domain>/
+    <folder>/
+      <task_id>.yaml
 ```
 
 说明：
 
 - `<domain>` 使用 `finance`、`realtime`、`t1` 等业务域。
-- `<task_name>` 使用业务含义清晰的英文短名，例如 `invoice`、`store_sales`、`daily_report`。
+- `<folder>` 使用平台业务目录，例如 `weekly-billing`、`invoice`、`store-sales`。
+- `<task_name>` 使用 Python 友好的英文短名，例如 `taobao_eleme_invoice`、`store_sales`、`daily_report`。
+- `<task_id>` 使用平台和 GitHub 友好的短横线，例如 `finance-taobao-eleme-invoice`。
 - 公共能力放 `common`，当前任务独有逻辑放 `tasks/<task_name>`。
 - 不允许把多个完整业务混在一个脚本里。
 
@@ -71,7 +81,7 @@ docs/
 每个业务都要新增一份迁移文档：
 
 ```text
-docs/<task_name>-migration.md
+docs/tasks/<domain>/<folder>/<task_id>-migration.md
 ```
 
 内容结构：

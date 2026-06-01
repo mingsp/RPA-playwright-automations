@@ -1,0 +1,26 @@
+id: finance-taobao-eleme-invoice
+name: 淘宝饿了么财务开发票
+category: finance
+folder: invoice
+description: 迁移淘宝饿了么财务开发票流程，完成发票相关业务操作和交付准备。
+delivery_target: finance-invoice-dingtalk
+owner: 财务自动化
+enabled: false
+schedule:
+  type: manual
+runtime:
+  type: conda
+  env: qnh-playwright
+working_directory: packages/finance-processing
+command:
+  - python
+  - scripts/run_taobao_eleme_invoice.py
+outputs:
+  artifact_root: packages/finance-processing/outputs
+resources:
+  - chrome-profile:default
+  - account:taobao
+  - output:finance-invoice
+retry:
+  max_attempts: 1
+  retry_interval_seconds: 300

@@ -1,0 +1,1 @@
+"""Shared realtime automation helpers."""

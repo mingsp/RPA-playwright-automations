@@ -1,6 +1,15 @@
 # Finance Processing
 
-Weekly finance export automation for:
+Finance Processing is the finance business domain package. It can contain multiple independent finance tasks, not only the first weekly billing task.
+
+Current tasks:
+
+| Task | Registry id | Folder | Status |
+| --- | --- | --- | --- |
+| Weekly billing export | `finance-weekly-export` | `weekly-billing` | Runnable |
+| Taobao/Eleme invoice | `finance-taobao-eleme-invoice` | `invoice` | Planned migration |
+
+The first runnable task is weekly finance export automation for:
 
 - Taobao Flash (`淘宝闪购`)
 - JD Seconds (`京东秒送`)

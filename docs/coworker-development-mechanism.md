@@ -30,6 +30,7 @@
 | 迁移 Skill 包 | `skills/xbot-playwright-migration/` | 指导 Codex 如何迁移影刀业务。 |
 | Skill 使用指南 | `docs/migration-skill-package-collection.md` | 说明不同阶段该用哪个 Skill。 |
 | 开发前准备 | `docs/development-preparation.md` | 准备 Python、Chrome、登录态、仓库、配置和材料。 |
+| 仓库架构规则 | `docs/repository-architecture.md` | 说明业务域、任务目录、registry 和文档如何分层。 |
 | 交付标准 | `docs/migration-deliverable-standard.md` | 规定一个完整迁移项目最终要交付什么。 |
 | 长期坑库 | `docs/rpa-migration-pitfalls-and-solutions.md` | 记录已踩过的坑和最终解决方案。 |
 | Skill 质量复查 | `docs/xbot-migration-skill-quality-review.md` | 说明当前 Skill 是否适用于财务、实时、T-1。 |
@@ -264,7 +265,7 @@ docs/development-preparation.md
 每个业务都要新增或更新一份迁移文档：
 
 ```text
-docs/<task_name>-migration.md
+docs/tasks/<domain>/<folder>/<task_id>-migration.md
 ```
 
 必须包含：

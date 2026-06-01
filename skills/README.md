@@ -38,6 +38,7 @@ Do not hard-code one developer's local path in this repository.
 Before a coworker starts a new migration, read:
 
 - `docs/development-preparation.md`: environment, Python, Chrome login state, source materials, local config, and Skill setup.
+- `docs/repository-architecture.md`: repository domain, task, registry, and migration-doc layout rules.
 - `docs/coworker-development-mechanism.md`: end-to-end coworker workflow from XBot package analysis to platform-owner handoff.
 - `docs/migration-skill-package-collection.md`: which Skill to use at each migration stage.
 - `docs/migration-deliverable-standard.md`: final handoff standard for a completed local migration project.

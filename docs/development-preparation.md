@@ -273,6 +273,7 @@ skills/xbot-playwright-migration/
 开发前先读：
 
 ```text
+docs/repository-architecture.md
 docs/migration-skill-package-collection.md
 docs/xbot-migration-skill-quality-review.md
 docs/rpa-migration-pitfalls-and-solutions.md

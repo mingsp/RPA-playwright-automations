@@ -16,7 +16,7 @@
 | 场景 | 推荐 Skill/能力 | 必读文档 |
 | --- | --- | --- |
 | 所有影刀/XBot/RPA 迁移任务开始前 | `xbot-playwright-migration` | `skills/xbot-playwright-migration/SKILL.md` |
-| 同事准备开始迁移前 | `xbot-playwright-migration` | `docs/development-preparation.md`、`docs/coworker-development-mechanism.md` |
+| 同事准备开始迁移前 | `xbot-playwright-migration` | `docs/repository-architecture.md`、`docs/development-preparation.md`、`docs/coworker-development-mechanism.md` |
 | 分析影刀完整包、`.flow.json`、内嵌 Python | `xbot-playwright-migration` | `references/migration-preflight.md`、`references/xbot-flow-analysis.md` |
 | 判断任务属于导出、接口监听、页面操作还是混合流程 | `xbot-playwright-migration` | `references/migration-patterns.md` |
 | 处理远端导出、下载中心、重复提交、大文件等待 | `xbot-playwright-migration` | `references/async-export-idempotency.md`、`references/implementation-playbook.md` |
