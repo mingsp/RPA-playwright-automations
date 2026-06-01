@@ -10,6 +10,8 @@ Private Playwright automation scripts for SpanAI business workflows.
 - `registry`: YAML job definitions consumed by `automation-platform`.
 - `skills/xbot-playwright-migration`: reusable Skill for migrating Yingdao/XBot RPA workflows into Playwright.
 - `skills/README.md`: Skill package location and install concept for migration developers.
+- `docs/development-preparation.md`: pre-development checklist for GitHub access, Python, Chrome login state, local config, XBot source materials, and Skill setup.
+- `docs/coworker-development-mechanism.md`: complete coworker workflow for migrating one Yingdao business task with Codex and handing it to the platform owner.
 - `docs/migration-skill-package-collection.md`: which migration Skill or supporting Skill to use at each development stage.
 - `docs/migration-deliverable-standard.md`: final handoff standard for a completed local migration project.
 - `docs/setup-finance.md`: detailed finance script installation, Chrome CDP, manual run, and troubleshooting guide.
