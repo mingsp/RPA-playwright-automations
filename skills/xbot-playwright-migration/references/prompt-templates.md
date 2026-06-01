@@ -19,14 +19,16 @@ Business target:
 - Schedule/window rule:
 
 Requirements:
-1. Read business docs and XBot .dev/*.flow.json before coding.
-2. Treat flow as the gold standard for existing business behavior.
-3. Do not use secrets, group IDs, account info, or local paths found in flow files.
-4. Use only the current user-provided delivery target and environment config.
-5. Choose the implementation pattern based on this business, not on previous finance work.
-6. Add idempotency for any submit/export operation.
-7. Run real browser validation and verify real outputs.
-8. Summarize completed capability, real-run evidence, issues, fixes, and next plan.
+1. First run the migration preflight and produce a neutral flow map.
+2. Read business docs and XBot .dev/*.flow.json before coding.
+3. Treat flow as the gold standard for existing business behavior.
+4. Read the pitfall ledger and explicitly guard against relevant known pitfalls.
+5. Do not use secrets, group IDs, account info, or local paths found in flow files.
+6. Use only the current user-provided delivery target and environment config.
+7. Choose the implementation pattern based on this business, not on previous finance work.
+8. Add idempotency for any submit/export operation.
+9. Run real browser validation and verify real outputs.
+10. Summarize completed capability, real-run evidence, issues, fixes, and next plan.
 ```
 
 ## Platform-Managed Migration Request
@@ -46,13 +48,15 @@ Business target:
 - Platform folder/category:
 
 Required process:
-1. Read docs and .dev/*.flow.json first; produce a neutral flow mapping before coding.
-2. Treat the XBot flow as the gold standard, but ignore secrets and old delivery targets inside it.
-3. Build the Playwright implementation around this business workflow, including waits, popups, idempotency, and validation.
-4. Register the task in the automation platform with business category, folder, schedule, resource locks, and delivery route.
-5. Keep business UI copy free of selectors, CDP details, local paths, and technical caveats.
-6. Run unit tests and at least one real platform-triggered run.
-7. Verify business outputs and delivery, then summarize completed capability, run evidence, issues, fixes, and next plan.
+1. Run migration preflight and write the acceptance sentence before coding.
+2. Read docs and .dev/*.flow.json first; produce a neutral flow mapping before coding.
+3. Treat the XBot flow as the gold standard, but ignore secrets and old delivery targets inside it.
+4. Read the pitfall ledger and list which pitfalls apply to this task.
+5. Build the Playwright implementation around this business workflow, including waits, popups, idempotency, and validation.
+6. Register the task in the automation platform with business category, folder, schedule, resource locks, and delivery route.
+7. Keep business UI copy free of selectors, CDP details, local paths, and technical caveats.
+8. Run unit tests and at least one real platform-triggered run.
+9. Verify business outputs and delivery, then summarize completed capability, run evidence, issues, fixes, and next plan.
 ```
 
 ## Implementation Plan Output
@@ -75,6 +79,19 @@ Implementation:
 - Risks:
 ```
 
+## Preflight Output
+
+```text
+Source artifacts:
+Business acceptance sentence:
+Flow files reviewed:
+Referenced Python reviewed:
+Task pattern:
+Known pitfalls that apply:
+Sensitive values to isolate:
+Open questions before coding:
+```
+
 ## Issue Summary
 
 ```text
@@ -86,6 +103,8 @@ Completed:
 Issues encountered:
 
 Fixes:
+
+Reusable pitfalls/lessons:
 
 Remaining plan:
 ```

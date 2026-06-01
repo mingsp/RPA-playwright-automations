@@ -6,17 +6,27 @@ Pick the pattern based on the business workflow. Do not force all tasks into the
 
 Use for report downloads, statements, bills, settlement exports, and zip/excel outputs.
 
-Flow:
+Choose the flow from the business rule and XBot package. There are two common variants.
+
+Fresh scheduled export:
 
 1. Open page.
 2. Apply business filters.
 3. Query/search.
-4. Check existing export records for the same business scope.
-5. Submit export only when no valid existing task exists.
+4. Submit export once.
+5. Open records/download center.
 6. Poll records by status.
 7. Download when ready.
 8. Validate and transform file.
 9. Deliver or record artifacts.
+
+Resume or platform-with-existing-records:
+
+1. Open records/download center.
+2. Check existing export records for the same business scope.
+3. Adopt a generating/ready same-scope task when business rules allow reuse.
+4. Submit only when no valid same-scope task exists.
+5. Poll, download, validate, deliver.
 
 Implementation:
 
@@ -24,6 +34,8 @@ Implementation:
 - Return `PendingExport`.
 - Use `collect()` to poll/download/process.
 - Keep independent platforms asynchronous where possible.
+- Do not precheck existing records for a fresh scheduled task unless the XBot flow or business requirement says historical exports should be reused.
+- Add request-level guards for high-risk filters such as date range, store scope, or report type when the site exposes an export API.
 
 ## API-Listening Task
 

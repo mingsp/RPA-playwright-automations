@@ -20,7 +20,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--cdp-endpoint", default="http://127.0.0.1:9224")
     parser.add_argument("--output-dir", type=Path, default=default_output_dir())
     parser.add_argument("--download-timeout-seconds", type=int, default=1800)
-    parser.add_argument("--continue-on-error", action="store_true")
+    parser.add_argument("--continue-on-error", action="store_true", default=True)
+    parser.add_argument("--fail-fast", action="store_true", help="Stop after the first platform submit failure.")
     parser.add_argument("--close-browser", action="store_true", help="Close the remote Chrome after the run.")
     parser.add_argument("--no-auto-launch-browser", action="store_true", help="Do not start Chrome automatically when CDP is unavailable.")
     return parser.parse_args()
@@ -34,7 +35,7 @@ def main() -> int:
         platform=args.platform,
         week_start=parse_week_start(args.week_start) if args.week_start else None,
         download_timeout_seconds=args.download_timeout_seconds,
-        continue_on_error=args.continue_on_error,
+        continue_on_error=args.continue_on_error and not args.fail_fast,
         close_browser=args.close_browser,
         auto_launch_browser=not args.no_auto_launch_browser,
     )

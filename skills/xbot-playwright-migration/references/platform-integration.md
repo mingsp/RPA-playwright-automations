@@ -23,6 +23,9 @@ Treat delivery as task configuration:
 2. Store real DingTalk app credentials, group ids, open conversation ids, webhooks, and database credentials only in ignored local config or environment variables.
 3. Let each task bind to the correct target because different business outputs may go to different groups, databases, or downstream systems.
 4. Never reuse delivery targets found in XBot flow packages unless the user explicitly provides them for the current test.
+5. In two-layer deployments, remember that the local Worker may own the real delivery config; the server control plane may only know the non-secret route id.
+
+For detailed delivery acceptance, read `references/platform-delivery-acceptance.md`.
 
 ## Execution Evidence
 
@@ -36,6 +39,8 @@ For platform-managed tasks, record evidence from the platform run:
 - issue and fix if the first run failed.
 
 Clear local execution records only when the user asks; do not hide failures during migration.
+
+If files were generated but delivery failed, first retry delivery with the generated artifacts. Do not rerun browser collection unless the files themselves are wrong.
 
 ## Parallel Execution
 

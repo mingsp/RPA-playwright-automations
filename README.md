@@ -11,6 +11,9 @@ Private Playwright automation scripts for SpanAI business workflows.
 - `skills/xbot-playwright-migration`: reusable Skill for migrating Yingdao/XBot RPA workflows into Playwright.
 - `docs/setup-finance.md`: detailed finance script installation, Chrome CDP, manual run, and troubleshooting guide.
 - `docs/finance-taobao-yingdao-flow.md`: Yingdao source-of-truth mapping for the Taobao Flash finance export flow.
+- `docs/finance-weekly-export-closure.md`: finance migration closure notes, real-run acceptance evidence, and reusable pitfalls.
+
+The migration Skill is intentionally layered. Before starting a new task, use its preflight, flow-analysis, pitfall-ledger, implementation, platform-worker, and validation references so known finance-migration failures are handled before development starts.
 
 Registry files can also declare resource locks. The platform uses these locks to run unrelated jobs in parallel while keeping shared browser profiles, platform accounts, and output directories exclusive.
 

@@ -7,6 +7,8 @@ from finance_automation.platforms.taobao import (
     _select_all_store_and_city,
     _set_week_range,
     _settlement_frame,
+    _taobao_export_payload_milliseconds,
+    _validate_taobao_export_request_dates,
 )
 
 
@@ -90,6 +92,17 @@ class RecordingTextLocator:
         return [self]
 
 
+class TimeoutRecordingTextLocator(RecordingTextLocator):
+    def __init__(self) -> None:
+        super().__init__()
+        self.timeout: int | None = None
+
+    def wait_for(self, state: str | None = None, timeout: int | None = None) -> None:
+        self.timeout = timeout
+        if timeout is None or timeout <= 30_000:
+            raise TimeoutError("Taobao bill form needs a longer render wait")
+
+
 class RecordingFrame:
     def __init__(self) -> None:
         self.clicked: list[str] = []
@@ -99,6 +112,15 @@ class RecordingFrame:
 
     def locator(self, selector: str) -> RecordingLocator:
         return RecordingLocator(self, selector)
+
+
+class SlowBillFormFrame(RecordingFrame):
+    def __init__(self) -> None:
+        super().__init__()
+        self.bill_time_locator = TimeoutRecordingTextLocator()
+
+    def get_by_text(self, _text: str, exact: bool = False) -> RecordingTextLocator:
+        return self.bill_time_locator
 
 
 class DelayedDateFrame(RecordingFrame):
@@ -205,7 +227,17 @@ def test_taobao_week_range_waits_for_start_date_before_clicking_end(monkeypatch)
 
     start_click_index = frame.events.index('.ant-picker-dropdown td[title="2026-05-18"] .ant-picker-cell-inner')
     end_click_index = frame.events.index('.ant-picker-dropdown td[title="2026-05-24"] .ant-picker-cell-inner')
-    assert "evaluate:2" in frame.events[start_click_index:end_click_index]
+    assert any(event.startswith("evaluate:") for event in frame.events[start_click_index:end_click_index])
+
+
+def test_taobao_week_range_allows_slow_bill_form_render(monkeypatch):
+    frame = SlowBillFormFrame()
+    shell_page = RecordingShellPage()
+    monkeypatch.setattr(taobao, "press_escape", lambda _page: None)
+
+    _set_week_range(shell_page, frame, date(2026, 5, 18), date(2026, 5, 24))
+
+    assert frame.bill_time_locator.timeout == 120_000
 
 
 def test_taobao_store_filter_is_set_to_all_for_export(monkeypatch):
@@ -241,6 +273,25 @@ def test_taobao_export_record_clicks_download_only_when_requested():
     assert frame.download_clicked is True
 
 
+def test_taobao_export_request_date_guard_accepts_expected_week_range():
+    post_data = "data=%7B%22beginDate%22%3A1779033600000%2C%22endDate%22%3A1779638399999%2C%22shopIdList%22%3Anull%2C%22shopCity%22%3A%22%22%7D"
+
+    _validate_taobao_export_request_dates(post_data, date(2026, 5, 18), date(2026, 5, 24))
+
+    assert _taobao_export_payload_milliseconds(post_data) == (1779033600000, 1779638399999)
+
+
+def test_taobao_export_request_date_guard_rejects_wrong_single_day_range():
+    post_data = "data=%7B%22beginDate%22%3A1777219200000%2C%22endDate%22%3A1777305599999%2C%22shopIdList%22%3Anull%2C%22shopCity%22%3A%22%22%7D"
+
+    try:
+        _validate_taobao_export_request_dates(post_data, date(2026, 5, 18), date(2026, 5, 24))
+    except RuntimeError as exc:
+        assert "date mismatch" in str(exc)
+    else:
+        raise AssertionError("Expected wrong Taobao export date range to be rejected")
+
+
 class SubmitPage:
     def __init__(self) -> None:
         self.events: list[str] = []
@@ -255,7 +306,7 @@ class SubmitPage:
         self.events.append("front")
 
 
-def test_taobao_adopts_existing_pending_export_without_duplicate_submit(tmp_path, monkeypatch):
+def test_taobao_submits_real_export_without_prechecking_existing_records(tmp_path, monkeypatch):
     page = SubmitPage()
     frame = RecordingFrame()
     paths = DeliveryPaths(tmp_path, date(2026, 5, 18), date(2026, 5, 24))
@@ -263,12 +314,18 @@ def test_taobao_adopts_existing_pending_export_without_duplicate_submit(tmp_path
     events: list[str] = []
 
     monkeypatch.setattr(taobao, "set_chrome_download_dir", lambda *_args: events.append("download-dir"))
+    monkeypatch.setattr(taobao, "goto_with_retries", lambda *_args, **_kwargs: events.append("goto:taobao"))
     monkeypatch.setattr(taobao, "wait_for_manual_login", lambda *_args, **_kwargs: events.append("login-wait"))
     monkeypatch.setattr(taobao, "_settlement_frame", lambda *_args, **_kwargs: frame)
     monkeypatch.setattr(taobao, "_set_week_range", lambda *_args: events.append("date-range"))
     monkeypatch.setattr(taobao, "_select_all_store_and_city", lambda *_args: events.append("all-store"))
     monkeypatch.setattr(taobao, "_open_export_records", lambda _page: events.append("open-records"))
-    monkeypatch.setattr(taobao, "_click_ready_taobao_download", lambda *_args, **_kwargs: "pending")
+    monkeypatch.setattr(taobao, "_click_taobao_export_all_with_date_guard", lambda *_args: events.append("click:导出全部账单"))
+    monkeypatch.setattr(
+        taobao,
+        "_inspect_existing_taobao_export",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("should not inspect existing records before submit")),
+    )
 
     def click_button(_frame, label: str, timeout: int | None = None) -> None:
         events.append(f"click:{label}")
@@ -278,9 +335,16 @@ def test_taobao_adopts_existing_pending_export_without_duplicate_submit(tmp_path
     task = taobao.submit_taobao_export(page, paths, date(2026, 5, 18), date(2026, 5, 24), 1800)
 
     assert task.platform == "taobao"
-    assert "click:搜索" in events
-    assert "open-records" in events
-    assert "click:导出全部账单" not in events
+    assert events == [
+        "download-dir",
+        "goto:taobao",
+        "login-wait",
+        "date-range",
+        "all-store",
+        "click:搜索",
+        "click:导出全部账单",
+        "open-records",
+    ]
 
 
 def test_taobao_submits_new_export_only_after_no_existing_record(tmp_path, monkeypatch):
@@ -291,6 +355,7 @@ def test_taobao_submits_new_export_only_after_no_existing_record(tmp_path, monke
     events: list[str] = []
 
     monkeypatch.setattr(taobao, "set_chrome_download_dir", lambda *_args: events.append("download-dir"))
+    monkeypatch.setattr(taobao, "goto_with_retries", lambda *_args, **_kwargs: events.append("goto:taobao"))
     monkeypatch.setattr(taobao, "wait_for_manual_login", lambda *_args, **_kwargs: events.append("login-wait"))
     monkeypatch.setattr(taobao, "_settlement_frame", lambda *_args, **_kwargs: frame)
     monkeypatch.setattr(taobao, "_set_week_range", lambda *_args: events.append("date-range"))
@@ -298,6 +363,7 @@ def test_taobao_submits_new_export_only_after_no_existing_record(tmp_path, monke
     monkeypatch.setattr(taobao, "_open_export_records", lambda _page: events.append("open-records"))
     monkeypatch.setattr(taobao, "_click_ready_taobao_download", lambda *_args, **_kwargs: "not_found")
     monkeypatch.setattr(taobao, "_refresh_taobao_export_records", lambda *_args: events.append("refresh-records"))
+    monkeypatch.setattr(taobao, "_click_taobao_export_all_with_date_guard", lambda *_args: events.append("click:导出全部账单"))
 
     def click_button(_frame, label: str, timeout: int | None = None) -> None:
         events.append(f"click:{label}")
@@ -307,6 +373,6 @@ def test_taobao_submits_new_export_only_after_no_existing_record(tmp_path, monke
     task = taobao.submit_taobao_export(page, paths, date(2026, 5, 18), date(2026, 5, 24), 1800)
 
     assert task.platform == "taobao"
-    assert events.count("click:搜索") == 2
-    assert events.count("refresh-records") == 2
+    assert events.index("goto:taobao") < events.index("open-records")
+    assert events.count("click:搜索") == 1
     assert events.count("click:导出全部账单") == 1

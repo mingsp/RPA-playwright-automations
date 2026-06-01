@@ -53,7 +53,7 @@ class RunConfig:
     platform: str = "all"
     week_start: date | None = None
     download_timeout_seconds: int = 1800
-    continue_on_error: bool = False
+    continue_on_error: bool = True
     close_browser: bool = False
     auto_launch_browser: bool = True
 

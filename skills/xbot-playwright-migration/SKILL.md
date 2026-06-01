@@ -1,82 +1,125 @@
 ---
 name: xbot-playwright-migration
-description: Use when migrating Yingdao/XBot/RPA automation packages, .flow.json files, recorded RPA videos, or existing business collection jobs into maintainable Playwright automations for SpanAI. Applies to finance, realtime, T-1, Meituan, order, store, report, API-listening, file-export, page-operation, and mixed workflows; includes flow-first analysis, sensitive-data isolation, implementation planning, real-run validation, DingTalk/file delivery checks, issue summaries, and reusable migration prompts.
+description: Use when migrating Yingdao/XBot/RPA packages, .flow.json files, recorded RPA videos, or business collection jobs into SpanAI Playwright automations and platform-managed tasks. Applies to finance, realtime, T-1, Meituan, order, store, report, API-listening, file-export, page-operation, DingTalk/file delivery, worker execution, and two-layer platform workflows.
 ---
 
 # XBot Playwright Migration
 
-## Core Rule
+## Core Principle
 
-Treat the XBot/Yingdao flow package as the source of truth for an existing migration, but never reuse secrets from it. Build the Playwright script around the specific business workflow in front of you, not around a previous case.
+Existing Yingdao/XBot tasks must be migrated from the gold-standard flow, not from page guessing. Build a business-specific Playwright automation, isolate all secrets, prove it with real output, then register it as a platform-managed automation when the project requires management and scheduling.
 
-## Workflow
+If a complete XBot package exists, read `.dev/*.flow.json` and referenced Python before browser experiments. Video is visual confirmation, not the primary source of truth.
 
-1. Classify the business task before coding.
-   - Export task: filters, query, export job, polling, download, file processing.
-   - API-listening task: page action, network response capture, field extraction, aggregation.
-   - Page-operation task: state check, form/button operation, submit guard, result validation.
-   - Mixed task: split into the above subflows and define handoff data.
+## Load The Right Layer
 
-2. Read artifacts in this order.
-   - Business docs and meeting/clarification notes.
-   - XBot package files, especially `.dev/*.flow.json` and referenced Python.
-   - Videos only after flow files, as visual confirmation or when flow is incomplete.
-   - Existing Playwright/platform code and registry conventions.
+Read only the files needed for the current task:
 
-3. Extract a neutral business model.
-   - Entry URL and login/profile assumptions.
-   - Inputs: date range, stores, accounts, platform, task type.
-   - Actions: click/type/select/query/export/listen/download/transform/push.
-   - Waiting conditions: modal disappears, table row appears, status changes, network response arrives, file stabilizes.
-   - Outputs: files, rows, fields, messages, manifests.
-   - Failure states and retry/timeout policy.
-   - Platform placement: business category, folder, task name, schedule, resources, delivery target type.
+| Need | Read |
+| --- | --- |
+| Start a new migration | `references/migration-preflight.md` |
+| Understand business scope | `references/business-discovery.md` |
+| Parse XBot package | `references/xbot-flow-analysis.md` |
+| Choose automation pattern | `references/migration-patterns.md` |
+| Handle async exports | `references/async-export-idempotency.md` |
+| Implement robust Playwright | `references/implementation-playbook.md` |
+| Avoid repeated failures | `references/pitfall-ledger.md` |
+| Register in platform | `references/platform-integration.md` |
+| Server/Worker/DingTalk acceptance | `references/platform-delivery-acceptance.md` |
+| Worker operations | `references/platform-worker-operations.md` |
+| Validate before done | `references/validation-checklist.md` |
+| Reuse prompts | `references/prompt-templates.md` |
+| Finance example only | `references/finance-case-study.md` and `references/finance-closure-lessons.md` |
 
-4. Isolate sensitive information.
-   - Do not copy group IDs, robot settings, tokens, local disk paths, account names, passwords, cookies, or personal machine details from flow files into code, docs, issues, commits, or logs.
-   - Use only credentials and DingTalk targets explicitly provided for the current run.
-   - Use environment variables or ignored local files for local-only configuration.
+## Mandatory Workflow
 
-5. Choose the implementation pattern.
-   - For export tasks, read `references/migration-patterns.md` and `references/async-export-idempotency.md`.
-   - For flow parsing, read `references/xbot-flow-analysis.md`.
-   - For platform registration and UI integration, read `references/platform-integration.md`.
-   - For prompts and handoff text, read `references/prompt-templates.md`.
-   - For the finance example only, read `references/finance-case-study.md`.
+1. Run the preflight gate.
+   - Confirm source artifacts, business output, schedule/window rule, login environment, delivery target, and acceptance evidence.
+   - If a full XBot package exists, locate `.dev/*.flow.json` and referenced Python before opening the live page.
 
-6. Implement with tests and real validation.
-   - Write regression tests for fragile behavior before changing production code.
-   - Run unit tests after code changes.
-   - Run at least one real browser flow before calling the migration done.
-   - Validate business outputs, not just process exit codes.
-   - For platform-managed tasks, run from the platform UI/API at least once and verify the run record, artifacts, and configured delivery.
+2. Produce a neutral flow map before coding.
+   - Map XBot nodes to business action, Playwright action, wait condition, validation, and exception path.
+   - Treat embedded Python as business logic until proven otherwise; it may fetch stores, listen to APIs, filter rows, or prepare delivery.
 
-7. Record the migration.
-   - Summarize completed business capability, real-run evidence, issues encountered, fixes, and next plan.
-   - Keep issue summaries business-readable and free of local paths or secrets.
-   - Push code only after tests, secret scan, and Git identity checks.
+3. Choose the smallest correct implementation pattern.
+   - Export task: filters, query, submit export, poll/download, validate, deliver.
+   - API-listening task: register listener, trigger action, capture response, extract fields, validate schema.
+   - Page-operation task: check state, operate once, verify state transition.
+   - Mixed task: split into subflows with explicit handoff data.
+
+4. Implement guards for the fragile business facts.
+   - Date/window, store/account scope, report type, duplicate submit, popup handling, download completion, delivery route, and worker environment.
+   - Use condition-based waits and request/file validation. Do not rely on one visible label or repeated page refreshes.
+
+5. Validate in layers.
+   - Unit tests for date logic, selectors, request guards, file processing, idempotency, and platform view models.
+   - Real browser run for the actual merchant/backend page.
+   - Platform-triggered run when the task belongs to the automation platform.
+   - Real delivery or database write when delivery is in scope.
+
+6. Record reusable learning.
+   - Update docs and this skill when a new pitfall is discovered and fixed.
+   - Keep business summaries readable; keep secrets, local paths, and machine details out of GitHub.
+
+## Gold-Standard Translation Rules
+
+| XBot Evidence | Migration Action |
+| --- | --- |
+| `.flow.json` click sequence | Preserve operation order unless a deliberate change is documented and tested. |
+| XBot wait or loop | Convert to condition-based Playwright polling; avoid blind sleeps except short UI settling waits. |
+| XBot embedded Python | Read it as business logic; it often extracts store IDs, listens to APIs, or picks table rows. |
+| Download center loop | Model submit and collect separately; refresh the records view, not the main form. |
+| Target group or robot in flow | Treat as sensitive historical config; never reuse unless the user provides it for this run. |
+| Table column logic | Match the same business row by date/scope/type/status, not by row position alone. |
+
+## Decision Rules
+
+- Do not force every task into the finance/Taobao pattern. Use the current business and flow package.
+- For scheduled fresh exports, submit once, then poll the submitted remote job.
+- For resume/retry flows, adopt a same-scope running or ready export only when the business rule permits reuse.
+- For API-listening flows, prefer response capture over DOM scraping when the XBot Python proves data comes from an API.
+- For visible-browser workflows, keep Playwright execution on a trusted Windows Worker when login state and visual debugging matter.
+- For delivery, use only the current run's configured target. Never use group ids or robot settings found inside XBot packages.
 
 ## Non-Negotiables
 
 - Do not skip `.flow.json` analysis for existing XBot tasks.
-- Do not blindly replay a previous finance/Taobao pattern on a new business.
+- Do not start with video frame-by-frame analysis when a full XBot package is available.
+- Do not browser-guess through repeated retries before mapping the gold-standard flow.
+- Do not commit local disk paths, account names, tokens, chat IDs, webhooks, screenshots with identifiers, or flow secrets.
 - Do not use DingTalk targets found inside flow packages.
-- Do not create duplicate export jobs when an existing same-scope job is already running or ready.
-- Do not wait on downloads by blocking other independent submissions when the workflow supports async collection.
-- Do not mark done without real output evidence.
-- Do not leave a migrated task as a loose script when the project requires platform operation.
-- Do not show implementation constraints, secrets, machine paths, or low-level selectors in business-facing platform UI.
+- Do not create duplicate export jobs within one run after submitting the same scope.
+- Do not block independent platforms while waiting for one large async export when the workflow supports submit-then-collect.
+- Do not mark a task complete because local files exist; platform runs and delivery may still be broken.
+- Do not show selectors, CDP ports, local paths, or implementation constraints in business-facing UI.
+- Do not say DingTalk delivery is complete until the real target receives at least one file or message.
+
+## Red Flags
+
+Stop and re-investigate when any appear:
+
+- The browser refreshes repeatedly without a state-changing action.
+- A script waits on one label, such as `账单时间`, while frame route or DOM readiness is uncertain.
+- Date inputs look correct but exported request payload or downloaded file has another date range.
+- Store/account scope is not explicitly confirmed after selection.
+- Download center shows the right date but wrong report type or stale old row.
+- The run generated files but platform status says delivery is unconfigured.
+- DingTalk reports `invalid.openConversationId`, robot not found, or a copied group id mismatch.
+- A long-running Worker/server still uses old env or old code after a fix.
+- A previous failed run is used as proof that the current code works.
 
 ## Completion Checklist
 
-- Business-specific workflow modeled.
-- Flow files read and mapped.
-- Sensitive config isolated.
-- Playwright actions match the business model.
-- Idempotency guards added for submit/export operations.
-- Files or captured data validated.
-- DingTalk/file delivery tested when requested.
-- Platform registry, business directory, schedule, resource locks, and delivery routing added when the task is platform-managed.
+- Business model and acceptance evidence written down.
+- XBot `.flow.json` and referenced Python mapped.
+- Sensitive values isolated outside Git.
+- Playwright flow follows the mapped business workflow.
+- Key filters and submit operations have guards.
+- Async export/download logic separates submit from collect where useful.
+- Files, rows, API fields, or messages are validated.
+- Platform registry, business folder, resource locks, schedule, and delivery route are configured when platform-managed.
+- A real UI/API platform run succeeds when the platform is in scope.
+- Real DingTalk/database/downstream delivery succeeds when requested.
 - Tests pass.
 - Secret/local-path scan is clean.
 - GitHub commit uses the allowed account.

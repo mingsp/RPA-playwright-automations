@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import time
 import json
-from datetime import date
+from datetime import date, datetime, time as datetime_time, timedelta, timezone
 from typing import Any
+from urllib.parse import parse_qs
 
 from playwright.sync_api import Page
 
@@ -30,6 +31,8 @@ from .models import ExportedFile, PendingExport
 
 
 TAOBAO_URL = "https://nr.ele.me/app/eleme-nr-bfe-newretail/common-next#/pc/storeBillsPc/exportSupplier"
+TAOBAO_EXPORT_API_MARKER = "supplysettleexport"
+CHINA_TIMEZONE = timezone(timedelta(hours=8))
 TAOBAO_ALL_STORE_MIN_ROWS = {
     "全部账单汇总": 100,
     "销售账单汇总": 100,
@@ -51,7 +54,7 @@ def _settlement_frame(page: Any, timeout_seconds: int = 30) -> Any:
 
 
 def _set_week_range(shell_page: Page, bill_frame: Any, start: date, end: date) -> None:
-    bill_frame.get_by_text("账单时间", exact=False).first.wait_for(state="visible", timeout=30_000)
+    _wait_for_taobao_bill_form_ready(shell_page, bill_frame)
     _wait_for_taobao_date_inputs(shell_page, bill_frame)
     last_error: Exception | None = None
     for _attempt in range(3):
@@ -485,6 +488,61 @@ def _click_text_in_frame(bill_frame: Any, text: str) -> bool:
     )
 
 
+def _taobao_export_expected_milliseconds(start: date, end: date) -> tuple[int, int]:
+    begin = datetime.combine(start, datetime_time.min, tzinfo=CHINA_TIMEZONE)
+    finish = datetime.combine(end, datetime_time(23, 59, 59, 999000), tzinfo=CHINA_TIMEZONE)
+    return int(begin.timestamp() * 1000), int(finish.timestamp() * 1000)
+
+
+def _taobao_export_payload_milliseconds(post_data: str | None) -> tuple[int, int]:
+    payload = parse_qs(post_data or "").get("data", [""])[0]
+    if not payload:
+        raise RuntimeError("Taobao export request did not include data payload.")
+    data = json.loads(payload)
+    return int(data["beginDate"]), int(data["endDate"])
+
+
+def _validate_taobao_export_request_dates(post_data: str | None, start: date, end: date) -> None:
+    actual = _taobao_export_payload_milliseconds(post_data)
+    expected = _taobao_export_expected_milliseconds(start, end)
+    if actual != expected:
+        raise RuntimeError(
+            "Taobao export request date mismatch. "
+            f"Expected {format_date(start)} to {format_date(end)}, got milliseconds {actual}."
+        )
+
+
+def _click_taobao_export_all_with_date_guard(page: Page, bill_frame: Any, start: date, end: date) -> None:
+    route_pattern = "**/*"
+    state: dict[str, Any] = {"seen": False, "error": None}
+
+    def guard(route, request) -> None:
+        request_url = request.url.lower()
+        is_export_request = TAOBAO_EXPORT_API_MARKER in request_url or (
+            "settlesurbillservice" in request_url and "export" in request_url
+        )
+        if is_export_request:
+            state["seen"] = True
+            try:
+                _validate_taobao_export_request_dates(request.post_data, start, end)
+            except Exception as exc:
+                state["error"] = exc
+                route.abort()
+                return
+        route.continue_()
+
+    page.route(route_pattern, guard)
+    try:
+        click_button(bill_frame, "导出全部账单", timeout=15_000)
+        page.wait_for_timeout(8_000)
+    finally:
+        page.unroute(route_pattern, guard)
+    if state["error"]:
+        raise RuntimeError(str(state["error"]))
+    if not state["seen"]:
+        raise RuntimeError("Taobao export request was not observed after clicking 导出全部账单.")
+
+
 def export_taobao(page: Page, paths: DeliveryPaths, start: date, end: date, timeout_seconds: int) -> ExportedFile:
     task = submit_taobao_export(page, paths, start, end, timeout_seconds)
     deadline = time.monotonic() + timeout_seconds
@@ -513,18 +571,9 @@ def submit_taobao_export(page: Page, paths: DeliveryPaths, start: date, end: dat
     }
 
     bill_frame = _prepare_taobao_export_form(page, start, end)
-    existing_status = _inspect_existing_taobao_export(page, date_keyword, end_keyword)
+    _click_taobao_export_all_with_date_guard(page, bill_frame, start, end)
+    _open_export_records(page)
     bill_frame = _settlement_frame(page, timeout_seconds=10)
-    if existing_status in {"ready", "pending", "not_ready", "records_not_ready"}:
-        state["download_clicked"] = False
-    elif existing_status in {"not_found", "failed"}:
-        bill_frame = _prepare_taobao_export_form(page, start, end)
-        click_button(bill_frame, "导出全部账单", timeout=15_000)
-        page.wait_for_timeout(3_000)
-        _open_export_records(page)
-        bill_frame = _settlement_frame(page, timeout_seconds=10)
-    else:
-        raise RuntimeError(f"Unexpected Taobao export record status: {existing_status}")
 
     def collect() -> ExportedFile | None:
         nonlocal bill_frame
@@ -606,7 +655,7 @@ def submit_taobao_export(page: Page, paths: DeliveryPaths, start: date, end: dat
     return PendingExport(platform="taobao", page=page, collect=collect)
 
 
-def _prepare_taobao_export_form(page: Page, start: date, end: date) -> Any:
+def _open_taobao_settlement_page(page: Page) -> Any:
     goto_with_retries(page, TAOBAO_URL, "淘宝闪购")
     page.wait_for_timeout(12_000)
     wait_for_manual_login(
@@ -615,6 +664,71 @@ def _prepare_taobao_export_form(page: Page, start: date, end: date) -> Any:
         lambda: any("eb_settlement_bill" in frame.url for frame in page.frames),
     )
     bill_frame = _settlement_frame(page)
+    _wait_for_taobao_bill_form_ready(page, bill_frame)
+    return bill_frame
+
+
+def _wait_for_taobao_bill_form_ready(shell_page: Page, bill_frame: Any, timeout_seconds: int = 120) -> None:
+    if not hasattr(bill_frame, "evaluate"):
+        bill_frame.get_by_text("账单时间", exact=False).first.wait_for(
+            state="visible",
+            timeout=timeout_seconds * 1000,
+        )
+        return
+
+    deadline = time.monotonic() + timeout_seconds
+    last_info: dict[str, Any] = {}
+    while time.monotonic() < deadline:
+        info = _taobao_bill_form_info(bill_frame)
+        if not isinstance(info, dict):
+            return
+        last_info = info
+        if info.get("ready"):
+            return
+        if info.get("in_export_records"):
+            _navigate_taobao_bill_form(bill_frame)
+        shell_page.wait_for_timeout(1_000)
+
+    href = last_info.get("href", "")
+    text_head = last_info.get("text_head", "")
+    raise RuntimeError(f"Taobao bill form did not render. Frame URL: {href}. Text head: {text_head}")
+
+
+def _taobao_bill_form_info(bill_frame: Any) -> dict[str, Any]:
+    result = bill_frame.evaluate(
+        r"""() => {
+          const normalize = (value) => (value || '').replace(/\s+/g, ' ').trim();
+          const text = normalize(document.body ? document.body.innerText : '');
+          const dateInputs = Array.from(document.querySelectorAll('input'))
+            .filter((input) => ['开始日期', '结束日期'].includes(input.getAttribute('placeholder') || ''));
+          const ready = text.includes('账单时间')
+            && text.includes('搜索')
+            && text.includes('导出全部账单')
+            && dateInputs.length >= 2;
+          return {
+            href: location.href,
+            hash: location.hash,
+            ready,
+            in_export_records: location.hash.includes('billQuery-download') || text.includes('刷新页面'),
+            text_head: text.slice(0, 240),
+          };
+        }"""
+    )
+    return result if isinstance(result, dict) else {"ready": True}
+
+
+def _navigate_taobao_bill_form(bill_frame: Any) -> None:
+    bill_frame.evaluate(
+        r"""() => {
+          if (location.hash.includes('billQuery-download')) {
+            location.hash = '#/billV3';
+          }
+        }"""
+    )
+
+
+def _prepare_taobao_export_form(page: Page, start: date, end: date) -> Any:
+    bill_frame = _open_taobao_settlement_page(page)
     _set_week_range(page, bill_frame, start, end)
     _select_all_store_and_city(page, bill_frame)
     click_button(bill_frame, "搜索", timeout=10_000)
@@ -623,6 +737,7 @@ def _prepare_taobao_export_form(page: Page, start: date, end: date) -> Any:
 
 
 def _inspect_existing_taobao_export(page: Page, date_keyword: str, end_keyword: str) -> str:
+    _open_taobao_settlement_page(page)
     _open_export_records(page)
     bill_frame = _settlement_frame(page, timeout_seconds=10)
     last_status = "not_found"
