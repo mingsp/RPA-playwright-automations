@@ -1,0 +1,71 @@
+# Delivery Fee Export
+
+`finance-delivery-fee-export` 迁移自影刀任务“配送费导出”。原影刀流程只做流程编排，核心业务在 Python 脚本中完成：
+
+1. 从 MySQL 查询美团配送费数据。
+2. 汇总门店配送订单数和基础配送费。
+3. 导出 `美团配送数据_<运行日期>.xlsx`。
+4. 可选推送到钉钉文件消息路线。
+
+## Business Rule
+
+当前按影刀脚本迁移的日期窗口是：
+
+- `run_date`: 脚本运行日期。
+- `cutoff_date`: `run_date - 2 天`。
+- `month_start`: `cutoff_date` 所在月份的 1 号。
+
+查询范围是 `month_start <= date <= cutoff_date`，并且 `channel = '全渠道'`。
+
+## Local Configuration
+
+真实配置只放本机环境变量或平台 Worker 配置，不提交 GitHub。
+
+```powershell
+$env:SPANAI_DELIVERY_FEE_DB_HOST = "<db-host>"
+$env:SPANAI_DELIVERY_FEE_DB_PORT = "3306"
+$env:SPANAI_DELIVERY_FEE_DB_USER = "<db-user>"
+$env:SPANAI_DELIVERY_FEE_DB_PASSWORD = "<db-password>"
+$env:SPANAI_DELIVERY_FEE_DB_NAME = "<db-name>"
+$env:SPANAI_DELIVERY_FEE_DB_CHARSET = "utf8mb4"
+$env:SPANAI_FINANCE_OUTPUT_DIR = "<local-output-root>"
+```
+
+如果需要推送钉钉，再配置：
+
+```powershell
+$env:SPANAI_DELIVERY_FEE_DINGTALK_APP_KEY = "<app-key>"
+$env:SPANAI_DELIVERY_FEE_DINGTALK_APP_SECRET = "<app-secret>"
+$env:SPANAI_DELIVERY_FEE_DINGTALK_ROBOT_CODE = "<robot-code>"
+$env:SPANAI_DELIVERY_FEE_DINGTALK_OPEN_CONVERSATION_ID = "<open-conversation-id>"
+```
+
+## Run
+
+只导出本地文件：
+
+```powershell
+conda activate qnh-playwright
+python .\scripts\run_delivery_fee_export.py
+```
+
+导出并推送到已配置的钉钉路线：
+
+```powershell
+python .\scripts\run_delivery_fee_export.py --deliver
+```
+
+指定运行日期做受控测试：
+
+```powershell
+python .\scripts\run_delivery_fee_export.py --run-date 2026-06-03
+```
+
+## XBot Gold Standard
+
+| 顺序 | 来源 | 操作 | 迁移结果 |
+| --- | --- | --- | --- |
+| 1 | `main.flow.json` | 调用 `data.export_delivery_data()` | `run_delivery_fee_export` 查询数据库并写 Excel |
+| 2 | `main.flow.json` | 调用 `send.send_file()` | `--deliver` 时调用钉钉交付模块 |
+
+影刀包中的生产数据库、钉钉密钥、群 ID 和本机路径只作为流程证据，不进入 GitHub。

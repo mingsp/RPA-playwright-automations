@@ -8,6 +8,7 @@ Current tasks:
 | --- | --- | --- | --- |
 | Weekly billing export | `finance-weekly-export` | `weekly-billing` | Runnable |
 | Taobao/Eleme invoice | `finance-taobao-eleme-invoice` | `invoice` | Planned migration |
+| Delivery fee export | `finance-delivery-fee-export` | `settlement` | Runnable after local DB and DingTalk config |
 
 The first runnable task is weekly finance export automation for:
 
@@ -51,3 +52,28 @@ The finance runner uses a two-phase export model:
 2. Poll pending tasks until each task has produced, downloaded, and validated its final file.
 
 This prevents one slow platform download from blocking the initial export submission for the other platforms.
+
+## Delivery Fee Export
+
+`finance-delivery-fee-export` is a pure Python task migrated from the XBot “配送费导出” package. It does not use Playwright or Chrome/CDP. The task queries MySQL, writes the Meituan delivery fee workbook, and can optionally deliver the generated file through the configured DingTalk route.
+
+Required local-only database keys:
+
+```powershell
+$env:SPANAI_DELIVERY_FEE_DB_HOST = "<db-host>"
+$env:SPANAI_DELIVERY_FEE_DB_USER = "<db-user>"
+$env:SPANAI_DELIVERY_FEE_DB_PASSWORD = "<db-password>"
+$env:SPANAI_DELIVERY_FEE_DB_NAME = "<db-name>"
+```
+
+Run local export only:
+
+```powershell
+python .\scripts\run_delivery_fee_export.py
+```
+
+Run export and delivery:
+
+```powershell
+python .\scripts\run_delivery_fee_export.py --deliver
+```
