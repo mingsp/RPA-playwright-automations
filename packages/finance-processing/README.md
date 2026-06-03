@@ -9,6 +9,7 @@ Current tasks:
 | Weekly billing export | `finance-weekly-export` | `weekly-billing` | Runnable |
 | Taobao/Eleme invoice | `finance-taobao-eleme-invoice` | `invoice` | Planned migration |
 | Delivery fee export | `finance-delivery-fee-export` | `settlement` | Runnable after local DB and DingTalk config |
+| Cost price export | `finance-cost-price-export` | `settlement` | Runnable after local DB and DingTalk config |
 
 The first runnable task is weekly finance export automation for:
 
@@ -76,4 +77,29 @@ Run export and delivery:
 
 ```powershell
 python .\scripts\run_delivery_fee_export.py --deliver
+```
+
+## Cost Price Export
+
+`finance-cost-price-export` is a pure Python task migrated from the XBot “成本价导出” package. It does not use Playwright or Chrome/CDP. The task queries MySQL, writes the Meituan cost price workbook, and can optionally deliver the generated file through the configured DingTalk enterprise robot route.
+
+Required local-only database keys:
+
+```powershell
+$env:SPANAI_COST_PRICE_DB_HOST = "<db-host>"
+$env:SPANAI_COST_PRICE_DB_USER = "<db-user>"
+$env:SPANAI_COST_PRICE_DB_PASSWORD = "<db-password>"
+$env:SPANAI_COST_PRICE_DB_NAME = "<db-name>"
+```
+
+Run local export only:
+
+```powershell
+python .\scripts\run_cost_price_export.py
+```
+
+Run export and delivery:
+
+```powershell
+python .\scripts\run_cost_price_export.py --deliver
 ```

@@ -1,0 +1,96 @@
+# Cost Price Export
+
+`finance-cost-price-export` 迁移自影刀任务“成本价导出”。原影刀流程只做流程编排，核心业务在 Python 脚本中完成：
+
+1. 从 MySQL 查询美团成本价数据。
+2. 按门店汇总订单量、费用、配送费、佣金和商品成本。
+3. 导出 `美团成本数据_<运行日期>.xlsx`。
+4. 可选通过钉钉企业机器人路线推送文件。
+
+## Business Rule
+
+当前按影刀脚本迁移的日期窗口是：
+
+- `run_date`: 脚本运行日期。
+- `cutoff_date`: `run_date - 2 天`。
+- `month_start`: `cutoff_date` 所在月份的 1 号。
+
+查询范围是 `month_start <= date <= cutoff_date`，按 `store_name` 汇总。
+
+## Local Configuration
+
+每个任务维护自己的配置文件。
+
+- `config.example.json`: 提交到 GitHub，用于说明本任务需要哪些配置。
+- `config.local.json`: 本机真实配置，不提交 GitHub。
+
+默认运行时会优先读取当前目录的 `config.local.json`。也可以使用 `--config` 指定其他配置文件。
+
+配置文件方式：
+
+```powershell
+Copy-Item .\finance_automation\tasks\cost_price_export\config.example.json .\finance_automation\tasks\cost_price_export\config.local.json
+```
+
+然后把 `config.local.json` 中的数据库和钉钉测试配置改成本机真实值。
+
+命令行运行时，是否推送由 `--deliver` 显式控制：不加 `--deliver` 只导出本地文件；加 `--deliver` 才上传并推送到配置的钉钉路线。
+
+钉钉文件交付使用 `robot_code + open_conversation_id` 企业机器人路线。`AppKey/AppSecret/RobotCode/openConversationId` 必须属于同一个企业内部应用和目标群绑定。
+
+环境变量方式仍然保留，适合平台 Worker 或临时命令行运行。真实配置只放本机环境变量、本地配置文件或平台 Worker 配置，不提交 GitHub。
+
+```powershell
+$env:SPANAI_COST_PRICE_DB_HOST = "<db-host>"
+$env:SPANAI_COST_PRICE_DB_PORT = "3306"
+$env:SPANAI_COST_PRICE_DB_USER = "<db-user>"
+$env:SPANAI_COST_PRICE_DB_PASSWORD = "<db-password>"
+$env:SPANAI_COST_PRICE_DB_NAME = "<db-name>"
+$env:SPANAI_COST_PRICE_DB_CHARSET = "utf8mb4"
+$env:SPANAI_FINANCE_OUTPUT_DIR = "<local-output-root>"
+```
+
+如果需要推送钉钉，再配置：
+
+```powershell
+$env:SPANAI_COST_PRICE_DINGTALK_APP_KEY = "<app-key>"
+$env:SPANAI_COST_PRICE_DINGTALK_APP_SECRET = "<app-secret>"
+$env:SPANAI_COST_PRICE_DINGTALK_ROBOT_CODE = "<robot-code>"
+$env:SPANAI_COST_PRICE_DINGTALK_OPEN_CONVERSATION_ID = "<open-conversation-id>"
+```
+
+## Run
+
+只导出本地文件：
+
+```powershell
+conda activate qnh-playwright
+python .\scripts\run_cost_price_export.py
+```
+
+导出并推送到已配置的钉钉路线：
+
+```powershell
+python .\scripts\run_cost_price_export.py --deliver
+```
+
+指定运行日期做受控测试：
+
+```powershell
+python .\scripts\run_cost_price_export.py --run-date 2026-06-03
+```
+
+指定配置文件：
+
+```powershell
+python .\scripts\run_cost_price_export.py --config .\finance_automation\tasks\cost_price_export\config.local.json --deliver
+```
+
+## XBot Gold Standard
+
+| 顺序 | 来源 | 操作 | 迁移结果 |
+| --- | --- | --- | --- |
+| 1 | `main.flow.json` | 调用 `data.export_cost_data()` | `run_cost_price_export` 查询数据库并写 Excel |
+| 2 | `main.flow.json` | 调用 `send.send_file()` | `--deliver` 时调用钉钉企业机器人交付模块 |
+
+影刀包中的生产数据库、钉钉密钥、群 ID 和本机路径只作为流程证据，不进入 GitHub。

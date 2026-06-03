@@ -1,0 +1,26 @@
+id: finance-cost-price-export
+name: 成本价导出
+category: finance
+folder: settlement
+description: 从数据库汇总美团成本价数据，导出财务 Excel，并可交付到配置的财务钉钉路线。
+delivery_target: finance-cost-price-dingtalk
+owner: 财务自动化
+enabled: false
+schedule:
+  type: manual
+runtime:
+  type: conda
+  env: qnh-playwright
+working_directory: packages/finance-processing
+command:
+  - python
+  - scripts/run_cost_price_export.py
+outputs:
+  artifact_root: packages/finance-processing/outputs
+resources:
+  - database:qnh-data
+  - delivery:finance-cost-price-dingtalk
+  - output:finance-cost-price
+retry:
+  max_attempts: 1
+  retry_interval_seconds: 300
