@@ -6,11 +6,11 @@ This task is reserved for the Taobao/Eleme finance invoice migration. It belongs
 
 ## Business Purpose
 
-This automation will migrate the existing Yingdao/XBot finance invoice workflow into Playwright. The task should eventually complete the invoice operation required by finance, produce the expected business evidence or files, and prepare a clean handoff for platform integration.
+This automation migrates the existing Yingdao/XBot finance invoice workflow into Playwright. It submits monthly Taobao/Eleme invoice applications for the previous calendar month, using the total account for invoice submission and switching back to the personal work account at the end.
 
 ## Current Status
 
-- Status: planned migration
+- Status: script implemented, pending real browser validation
 - Registry: `registry/finance/invoice/finance-taobao-eleme-invoice.yaml`
 - Default registry state: disabled until the real workflow is implemented and verified
 - Source material folder: `source_materials/`
@@ -28,25 +28,63 @@ taobao_eleme_invoice/
       README.md
 ```
 
-When implementation starts, add task code here:
+Task code:
 
 ```text
 taobao_eleme_invoice/
   runner.py
-  platforms/
-  processors/
 ```
 
-Then expose a command entrypoint:
+Command entrypoint:
 
 ```text
 packages/finance-processing/scripts/run_taobao_eleme_invoice.py
 ```
 
-And add tests:
+Tests:
 
 ```text
 packages/finance-processing/tests/taobao_eleme_invoice/
+```
+
+## Local Configuration
+
+The task reads all sensitive values from local environment variables. Do not commit real values.
+
+```powershell
+$env:TAOBAO_ELEME_INVOICE_EMAIL_DEFAULT = "<default-test-email>"
+$env:TAOBAO_ELEME_INVOICE_EMAIL_BAOJI = "<baoji-test-email>"
+$env:TAOBAO_ELEME_INVOICE_TOTAL_USERNAME = "<total-account>"
+$env:TAOBAO_ELEME_INVOICE_TOTAL_PASSWORD = "<total-account-password>"
+$env:TAOBAO_ELEME_INVOICE_RESTORE_USERNAME = "<personal-account>"
+$env:TAOBAO_ELEME_INVOICE_RESTORE_PASSWORD = "<personal-account-password>"
+```
+
+The command also reads the ignored local file `runtime/local/taobao_eleme_invoice.env` when it exists. Existing process environment variables take precedence over file values.
+
+## Run
+
+```powershell
+conda activate qnh-playwright
+python .\scripts\run_taobao_eleme_invoice.py --cdp-endpoint http://127.0.0.1:9224
+```
+
+Production is scheduled for the 15th of each month and opens the previous month's invoices. Production runs should include `--auto-login` so the task switches to the total account first and restores the personal account only after all three invoice projects finish:
+
+```powershell
+python .\scripts\run_taobao_eleme_invoice.py --cdp-endpoint http://127.0.0.1:9224 --auto-login
+```
+
+For controlled testing of the previous-month rule:
+
+```powershell
+python .\scripts\run_taobao_eleme_invoice.py --run-date 2026-06-15
+```
+
+For real browser validation against a specific historical month only:
+
+```powershell
+python .\scripts\run_taobao_eleme_invoice.py --target-year 2025 --target-month 12
 ```
 
 ## Migration Rules

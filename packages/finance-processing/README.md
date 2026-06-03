@@ -7,7 +7,7 @@ Current tasks:
 | Task | Registry id | Folder | Status |
 | --- | --- | --- | --- |
 | Weekly billing export | `finance-weekly-export` | `weekly-billing` | Runnable |
-| Taobao/Eleme invoice | `finance-taobao-eleme-invoice` | `invoice` | Planned migration |
+| Taobao/Eleme invoice | `finance-taobao-eleme-invoice` | `invoice` | Script implemented, pending real browser validation |
 
 The first runnable task is weekly finance export automation for:
 
@@ -51,3 +51,39 @@ The finance runner uses a two-phase export model:
 2. Poll pending tasks until each task has produced, downloaded, and validated its final file.
 
 This prevents one slow platform download from blocking the initial export submission for the other platforms.
+
+## Taobao/Eleme Invoice
+
+The invoice task submits monthly invoice applications in the Taobao/Eleme invoice service. It follows the Yingdao flow: switch to the total account, submit the previous calendar month's invoices for technical service fee, store promotion fee, and call/order value-added service, then switch back to the personal work account.
+
+Required local-only environment variables:
+
+```powershell
+$env:TAOBAO_ELEME_INVOICE_EMAIL_DEFAULT = "<default-test-email>"
+$env:TAOBAO_ELEME_INVOICE_EMAIL_BAOJI = "<baoji-test-email>"
+$env:TAOBAO_ELEME_INVOICE_TOTAL_USERNAME = "<total-account>"
+$env:TAOBAO_ELEME_INVOICE_TOTAL_PASSWORD = "<total-account-password>"
+$env:TAOBAO_ELEME_INVOICE_RESTORE_USERNAME = "<personal-account>"
+$env:TAOBAO_ELEME_INVOICE_RESTORE_PASSWORD = "<personal-account-password>"
+```
+
+Alternatively, put the same `KEY=VALUE` pairs in the ignored local file:
+
+```text
+runtime/local/taobao_eleme_invoice.env
+```
+
+Run:
+
+```powershell
+conda activate qnh-playwright
+python .\scripts\run_taobao_eleme_invoice.py --cdp-endpoint http://127.0.0.1:9224
+```
+
+Production should run on the 15th of each month and open the previous month's invoices. In production, use `--auto-login` so the task switches to the total account before the three invoice projects and restores the personal account after the full task finishes:
+
+```powershell
+python .\scripts\run_taobao_eleme_invoice.py --cdp-endpoint http://127.0.0.1:9224 --auto-login
+```
+
+Use `--run-date YYYY-MM-DD` only for controlled testing of the previous-month calculation. Use `--target-year YYYY --target-month M` only for real browser validation against a specific historical invoice month. The task writes a non-secret manifest under `outputs\invoice\<yyyy-mm>\manifest.json`.
