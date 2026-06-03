@@ -1,0 +1,21 @@
+{
+  "output_root": "outputs",
+  "database": {
+    "host": "<db-host>",
+    "port": 3306,
+    "user": "<db-user>",
+    "password": "<db-password>",
+    "database": "<db-name>",
+    "charset": "utf8mb4"
+  },
+  "delivery": {
+    "enabled": false,
+    "route_id": "finance-delivery-fee-dingtalk",
+    "dingtalk": {
+      "app_key": "<app-key>",
+      "app_secret": "<app-secret>",
+      "robot_code": "<robot-code>",
+      "open_conversation_id": "<open-conversation-id>"
+    }
+  }
+}

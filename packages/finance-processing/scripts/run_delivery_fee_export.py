@@ -5,11 +5,21 @@ import json
 from datetime import date
 from pathlib import Path
 
-from finance_automation.tasks.delivery_fee_export.runner import config_from_env, run_delivery_fee_export
+from finance_automation.tasks.delivery_fee_export.runner import config_from_env, config_from_file, run_delivery_fee_export
+
+
+DEFAULT_CONFIG_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "finance_automation"
+    / "tasks"
+    / "delivery_fee_export"
+    / "config.local.json"
+)
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Export Meituan delivery fee data and optionally deliver it.")
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH if DEFAULT_CONFIG_PATH.exists() else None)
     parser.add_argument("--output-root", type=Path, default=None)
     parser.add_argument("--run-date", type=date.fromisoformat, default=None, help="YYYY-MM-DD, used for controlled tests.")
     parser.add_argument("--deliver", action="store_true", help="Send the generated workbook to the configured DingTalk route.")
@@ -18,7 +28,15 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    config = config_from_env(output_root=args.output_root, run_date=args.run_date, delivery_enabled=args.deliver)
+    if args.config:
+        config = config_from_file(
+            args.config,
+            output_root=args.output_root,
+            run_date=args.run_date,
+            delivery_enabled=True if args.deliver else None,
+        )
+    else:
+        config = config_from_env(output_root=args.output_root, run_date=args.run_date, delivery_enabled=args.deliver)
     manifest = run_delivery_fee_export(config)
     manifest_path = Path(manifest.output_file).with_suffix(".manifest.json")
     manifest.write(manifest_path)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date
+from pathlib import Path
 
 import pandas as pd
 from openpyxl import load_workbook
@@ -9,6 +10,7 @@ from finance_automation.tasks.delivery_fee_export.runner import (
     DingTalkConfig,
     build_delivery_fee_sql,
     calculate_delivery_fee_window,
+    config_from_file,
     delivery_fee_output_path,
     send_dingtalk_file,
     write_delivery_fee_workbook,
@@ -38,6 +40,44 @@ def test_build_delivery_fee_sql_preserves_business_filters():
     assert "GROUP BY store_name" in sql
     assert "SUM(dlvy_ord_cnt_current)" in sql
     assert "SUM(poi_shipping_base_fee_current)" in sql
+
+
+def test_config_from_file_loads_task_config(tmp_path):
+    config_path = tmp_path / "config.local.json"
+    config_path.write_text(
+        """{
+  "output_root": "configured-output",
+  "database": {
+    "host": "db-host",
+    "port": 3307,
+    "user": "db-user",
+    "password": "db-password",
+    "database": "db-name",
+    "charset": "utf8mb4"
+  },
+  "delivery": {
+    "enabled": true,
+    "route_id": "finance-delivery-fee-dingtalk",
+    "dingtalk": {
+      "app_key": "app-key",
+      "app_secret": "app-secret",
+      "robot_code": "robot-code",
+      "open_conversation_id": "conversation-id"
+    }
+  }
+}""",
+        encoding="utf-8",
+    )
+
+    config = config_from_file(config_path, run_date=date(2026, 6, 3))
+
+    assert config.output_root == Path("configured-output")
+    assert config.db.host == "db-host"
+    assert config.db.port == 3307
+    assert config.delivery_enabled is True
+    assert config.delivery_route_id == "finance-delivery-fee-dingtalk"
+    assert config.dingtalk is not None
+    assert config.dingtalk.open_conversation_id == "conversation-id"
 
 
 def test_write_delivery_fee_workbook(tmp_path):

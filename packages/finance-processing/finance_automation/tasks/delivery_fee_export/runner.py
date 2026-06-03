@@ -49,6 +49,7 @@ class DeliveryFeeConfig:
     db: DatabaseConfig
     dingtalk: DingTalkConfig | None = None
     delivery_enabled: bool = False
+    delivery_route_id: str = "finance-delivery-fee-dingtalk"
     run_date: date | None = None
 
 
@@ -56,7 +57,7 @@ class DeliveryFeeConfig:
 class DeliveryResult:
     enabled: bool
     status: str
-    target_route: str = "finance-delivery-fee-dingtalk"
+    target_route: str
     response: dict[str, Any] | None = None
     error: str | None = None
 
@@ -190,19 +191,30 @@ def run_delivery_fee_export(config: DeliveryFeeConfig) -> DeliveryFeeManifest:
     df = query_delivery_fee_data(config.db, window)
     output_file = write_delivery_fee_workbook(df, delivery_fee_output_path(config.output_root, window))
 
-    delivery = DeliveryResult(enabled=config.delivery_enabled, status="skipped")
+    delivery = DeliveryResult(enabled=config.delivery_enabled, status="skipped", target_route=config.delivery_route_id)
     if config.delivery_enabled:
         if config.dingtalk is None:
-            delivery = DeliveryResult(enabled=True, status="failed", error="DingTalk config is required.")
+            delivery = DeliveryResult(
+                enabled=True,
+                status="failed",
+                target_route=config.delivery_route_id,
+                error="DingTalk config is required.",
+            )
         else:
             try:
                 delivery = DeliveryResult(
                     enabled=True,
                     status="success",
+                    target_route=config.delivery_route_id,
                     response=send_dingtalk_file(config.dingtalk, output_file),
                 )
             except Exception as exc:  # pragma: no cover - network path is tested with monkeypatch.
-                delivery = DeliveryResult(enabled=True, status="failed", error=str(exc))
+                delivery = DeliveryResult(
+                    enabled=True,
+                    status="failed",
+                    target_route=config.delivery_route_id,
+                    error=str(exc),
+                )
 
     status = "success" if delivery.status in {"skipped", "success"} else "failed"
     return DeliveryFeeManifest(
@@ -243,6 +255,48 @@ def config_from_env(
         )
 
     return DeliveryFeeConfig(output_root=root, db=db, dingtalk=dingtalk, delivery_enabled=delivery_enabled, run_date=run_date)
+
+
+def config_from_file(
+    path: Path,
+    *,
+    output_root: Path | None = None,
+    run_date: date | None = None,
+    delivery_enabled: bool | None = None,
+) -> DeliveryFeeConfig:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    db_payload = payload["database"]
+    delivery_payload = payload.get("delivery", {})
+    dingtalk_payload = delivery_payload.get("dingtalk")
+    enabled = bool(delivery_payload.get("enabled", False)) if delivery_enabled is None else delivery_enabled
+
+    dingtalk = None
+    if enabled:
+        if not dingtalk_payload:
+            raise RuntimeError("delivery.dingtalk is required when delivery is enabled.")
+        dingtalk = DingTalkConfig(
+            app_key=dingtalk_payload["app_key"],
+            app_secret=dingtalk_payload["app_secret"],
+            robot_code=dingtalk_payload["robot_code"],
+            open_conversation_id=dingtalk_payload["open_conversation_id"],
+        )
+
+    configured_output_root = output_root or Path(payload.get("output_root", Path.cwd() / "outputs"))
+    return DeliveryFeeConfig(
+        output_root=configured_output_root,
+        db=DatabaseConfig(
+            host=db_payload["host"],
+            port=int(db_payload.get("port", 3306)),
+            user=db_payload["user"],
+            password=db_payload["password"],
+            database=db_payload["database"],
+            charset=db_payload.get("charset", DEFAULT_CHARSET),
+        ),
+        dingtalk=dingtalk,
+        delivery_enabled=enabled,
+        delivery_route_id=delivery_payload.get("route_id", "finance-delivery-fee-dingtalk"),
+        run_date=run_date,
+    )
 
 
 def _required_env(name: str) -> str:

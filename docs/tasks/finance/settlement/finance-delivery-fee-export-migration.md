@@ -30,6 +30,15 @@
 
 ## Required Local Environment Keys
 
+推荐使用任务级本地配置文件：
+
+- committed example: `packages/finance-processing/finance_automation/tasks/delivery_fee_export/config.example.json`
+- local secret config: `packages/finance-processing/finance_automation/tasks/delivery_fee_export/config.local.json`
+
+`config.local.json` 可以保存当前测试环境或生产环境的数据库、钉钉路线信息，但不提交 GitHub。
+
+平台 Worker 也可以使用环境变量：
+
 - `SPANAI_DELIVERY_FEE_DB_HOST`
 - `SPANAI_DELIVERY_FEE_DB_PORT`
 - `SPANAI_DELIVERY_FEE_DB_USER`

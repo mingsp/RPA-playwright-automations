@@ -19,7 +19,22 @@
 
 ## Local Configuration
 
-真实配置只放本机环境变量或平台 Worker 配置，不提交 GitHub。
+每个任务维护自己的配置文件。
+
+- `config.example.json`: 提交到 GitHub，用于说明本任务需要哪些配置。
+- `config.local.json`: 本机真实配置，不提交 GitHub。
+
+默认运行时会优先读取当前目录的 `config.local.json`。也可以使用 `--config` 指定其他配置文件。
+
+配置文件方式：
+
+```powershell
+Copy-Item .\finance_automation\tasks\delivery_fee_export\config.example.json .\finance_automation\tasks\delivery_fee_export\config.local.json
+```
+
+然后把 `config.local.json` 中的数据库和钉钉测试配置改成本机真实值。
+
+环境变量方式仍然保留，适合平台 Worker 或临时命令行运行。真实配置只放本机环境变量、本地配置文件或平台 Worker 配置，不提交 GitHub。
 
 ```powershell
 $env:SPANAI_DELIVERY_FEE_DB_HOST = "<db-host>"
@@ -59,6 +74,12 @@ python .\scripts\run_delivery_fee_export.py --deliver
 
 ```powershell
 python .\scripts\run_delivery_fee_export.py --run-date 2026-06-03
+```
+
+指定配置文件：
+
+```powershell
+python .\scripts\run_delivery_fee_export.py --config .\finance_automation\tasks\delivery_fee_export\config.local.json --deliver
 ```
 
 ## XBot Gold Standard
