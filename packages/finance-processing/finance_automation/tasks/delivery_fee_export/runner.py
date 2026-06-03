@@ -264,7 +264,7 @@ def config_from_file(
     run_date: date | None = None,
     delivery_enabled: bool | None = None,
 ) -> DeliveryFeeConfig:
-    payload = json.loads(path.read_text(encoding="utf-8"))
+    payload = json.loads(path.read_text(encoding="utf-8-sig"))
     db_payload = payload["database"]
     delivery_payload = payload.get("delivery", {})
     dingtalk_payload = delivery_payload.get("dingtalk")
