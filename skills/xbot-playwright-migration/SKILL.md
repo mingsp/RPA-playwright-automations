@@ -11,6 +11,8 @@ Existing Yingdao/XBot tasks must be migrated from the gold-standard flow, not fr
 
 If a complete XBot package exists, read `.dev/*.flow.json` and referenced Python before browser experiments. Video is visual confirmation, not the primary source of truth.
 
+The gold-standard flow must be translated into an executable SOP before implementation. A loose summary is not enough: the SOP must name the source node, exact click/type/select action, wait, validation, exception path, and Playwright mapping for each business step.
+
 ## Load The Right Layer
 
 Read only the files needed for the current task:
@@ -31,14 +33,37 @@ Read only the files needed for the current task:
 | Reuse prompts | `references/prompt-templates.md` |
 | Finance example only | `references/finance-case-study.md` and `references/finance-closure-lessons.md` |
 
+## Gold Standard SOP Gate
+
+When a complete XBot package is available, this gate is mandatory before Playwright business code, live-page trial, selector guessing, or repeated browser retries.
+
+The migration agent must produce a source-node traceable SOP with:
+
+- flow file, node id/name/type, and referenced Python for each step;
+- current page, modal, iframe, or browser state;
+- exact action: button clicked, field typed, option selected, file handled, API/listener triggered;
+- exact wait: fixed sleep from XBot, element/state wait, polling loop, retry count, timeout, or manual wait;
+- success proof: visible state, variable value, response field, table row, file, or delivery signal;
+- exception path: popup, empty state, login/captcha, slow load, failure branch, cleanup, retry, or stop condition;
+- Playwright mapping: locator/frame strategy, request/listener strategy, idempotency guard, validation, and diagnostics.
+
+Until this SOP exists and explains the happy path plus known exception paths:
+
+- do not write or expand Playwright business code;
+- do not open the live page to discover the workflow;
+- do not repeatedly refresh, change selectors, or click through the page by guesswork;
+- do not change the XBot operation order unless the difference is documented and approved.
+
+If the live page later disagrees with the SOP, stop at the first mismatch. Capture focused diagnostics such as screenshot, URL, frame list, visible text, or response payload shape, then compare that state to the SOP before changing code.
+
 ## Mandatory Workflow
 
 1. Run the preflight gate.
    - Confirm source artifacts, business output, schedule/window rule, login environment, delivery target, and acceptance evidence.
    - If a full XBot package exists, locate `.dev/*.flow.json` and referenced Python before opening the live page.
 
-2. Produce a neutral flow map before coding.
-   - Map XBot nodes to business action, Playwright action, wait condition, validation, and exception path.
+2. Produce the Gold Standard SOP before coding.
+   - Map XBot nodes to business action, exact UI/API action, wait condition, validation, exception path, and Playwright mapping.
    - Treat embedded Python as business logic until proven otherwise; it may fetch stores, listen to APIs, filter rows, or prepare delivery.
 
 3. Choose the smallest correct implementation pattern.
@@ -85,8 +110,10 @@ Read only the files needed for the current task:
 ## Non-Negotiables
 
 - Do not skip `.flow.json` analysis for existing XBot tasks.
+- Do not treat a high-level flow summary as enough; produce the node-level Gold Standard SOP first.
 - Do not start with video frame-by-frame analysis when a full XBot package is available.
 - Do not browser-guess through repeated retries before mapping the gold-standard flow.
+- Do not continue implementation when live behavior differs from the SOP; diagnose the first mismatch before changing code.
 - Do not commit local disk paths, account names, tokens, chat IDs, webhooks, screenshots with identifiers, or flow secrets.
 - Do not use DingTalk targets found inside flow packages.
 - Do not create duplicate export jobs within one run after submitting the same scope.
@@ -113,7 +140,7 @@ Stop and re-investigate when any appear:
 ## Completion Checklist
 
 - Business model and acceptance evidence written down.
-- XBot `.flow.json` and referenced Python mapped.
+- XBot `.flow.json` and referenced Python mapped into a node-level Gold Standard SOP.
 - Sensitive values isolated outside Git.
 - Playwright flow follows the mapped business workflow.
 - Key filters and submit operations have guards.
