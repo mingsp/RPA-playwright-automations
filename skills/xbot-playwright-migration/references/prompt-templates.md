@@ -19,17 +19,20 @@ Business target:
 - Schedule/window rule:
 
 Requirements:
-1. First run the migration preflight and produce a neutral flow map.
+1. First run the migration preflight and produce a node-level Gold Standard SOP.
 2. Read business docs and XBot .dev/*.flow.json before coding.
 3. Treat flow as the gold standard for existing business behavior.
 4. Read the pitfall ledger and docs/rpa-migration-pitfalls-and-solutions.md, then explicitly guard against relevant known pitfalls.
-5. Do not use secrets, group IDs, account info, or local paths found in flow files.
-6. Use only the current user-provided delivery target and environment config.
-7. Choose the implementation pattern based on this business, not on previous finance work.
-8. Add idempotency for any submit/export operation.
-9. Run local real browser validation and verify real outputs.
-10. Prepare the handoff package required by docs/migration-deliverable-standard.md.
-11. Summarize completed capability, real-run evidence, issues, fixes, and next plan.
+5. Do not write Playwright business code, open the live page for workflow discovery, or change selectors until the SOP is complete and confirmed.
+6. The SOP must include flow file, node id/name/type, page/modal/frame state, exact action, click target, input/select value, wait time or condition, success proof, exception path, referenced Python, Playwright mapping, and allowed deviation.
+7. If live browser behavior later differs from the SOP, stop at the first mismatch, capture focused diagnostics, compare against the SOP, then change only the mismatched step.
+8. Do not use secrets, group IDs, account info, or local paths found in flow files.
+9. Use only the current user-provided delivery target and environment config.
+10. Choose the implementation pattern based on this business, not on previous finance work.
+11. Add idempotency for any submit/export operation.
+12. Run local real browser validation and verify real outputs.
+13. Prepare the handoff package required by docs/migration-deliverable-standard.md.
+14. Summarize completed capability, real-run evidence, issues, fixes, and next plan.
 ```
 
 ## Platform Handoff Migration Request
@@ -50,15 +53,46 @@ Business target:
 
 Required process:
 1. Run migration preflight and write the acceptance sentence before coding.
-2. Read docs and .dev/*.flow.json first; produce a neutral flow mapping before coding.
+2. Read docs and .dev/*.flow.json first; produce a node-level Gold Standard SOP before coding.
 3. Treat the XBot flow as the gold standard, but ignore secrets and old delivery targets inside it.
 4. Read the pitfall ledger and docs/rpa-migration-pitfalls-and-solutions.md, then list which historical pitfalls apply to this task.
-5. Build the Playwright implementation around this business workflow, including waits, popups, idempotency, and validation.
-6. Prepare a non-secret platform handoff proposal with business category, folder, schedule, resource locks, command, and delivery route type.
-7. Do not modify automation-platform unless the user explicitly asks for platform-owner integration.
-8. Keep business-facing copy free of selectors, CDP details, local paths, and technical caveats.
-9. Run unit tests and at least one local real browser run.
-10. Verify business outputs and delivery, then summarize completed capability, run evidence, issues, fixes, handoff package, and next plan.
+5. Do not implement or explore the live page until the SOP records exact actions, click targets, wait conditions, success proofs, exception paths, and referenced Python.
+6. Build the Playwright implementation around this business workflow, including waits, popups, idempotency, and validation.
+7. Prepare a non-secret platform handoff proposal with business category, folder, schedule, resource locks, command, and delivery route type.
+8. Do not modify automation-platform unless the user explicitly asks for platform-owner integration.
+9. Keep business-facing copy free of selectors, CDP details, local paths, and technical caveats.
+10. Run unit tests and at least one local real browser run.
+11. Verify business outputs and delivery, then summarize completed capability, run evidence, issues, fixes, handoff package, and next plan.
+```
+
+## Gold Standard Correction Prompt
+
+Use this when a migration conversation starts guessing page behavior, changing selectors repeatedly, refreshing without state changes, or writing code before the XBot flow is fully mapped.
+
+```text
+Stop the current exploratory implementation.
+
+This is an XBot/Yingdao migration, not a new web automation built by guessing. The XBot flow package is the business gold standard.
+
+Immediately return to:
+- skills/xbot-playwright-migration/SKILL.md
+- skills/xbot-playwright-migration/references/xbot-flow-analysis.md
+- skills/xbot-playwright-migration/references/pitfall-ledger.md
+- the task source_materials/xbot_package .dev/*.flow.json files
+- every Python script referenced by those flow files
+
+Until I confirm the Gold Standard SOP:
+- do not continue Playwright business implementation;
+- do not change selectors;
+- do not repeatedly refresh or click through the live page;
+- do not use video as the primary source;
+- do not change the XBot operation order.
+
+Produce a node-level Gold Standard SOP with this table:
+
+Order | Flow file | XBot node id/name | Node type | Page/modal/frame state | Exact action | Click target | Input/select value | Wait time or wait condition | Success proof | Exception/popup handling | Referenced Python | Playwright mapping | Allowed deviation
+
+Every row must be traceable to .flow.json, referenced Python, or a clearly marked video confirmation. Include fixed waits, loops, retry counts, modal handling, iframe timing, variable sources, and stop conditions. If the live page later differs from the SOP, stop at the first mismatch, capture focused diagnostics, compare with the SOP, and change only that step.
 ```
 
 ## Implementation Plan Output
@@ -66,7 +100,7 @@ Required process:
 ```text
 Business model:
 - Inputs:
-- Flow steps:
+- Gold Standard SOP:
 - Waiting conditions:
 - Outputs:
 - Validation:

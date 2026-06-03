@@ -73,6 +73,32 @@ Exception/popup path:
 Must-not-repeat rule:
 ```
 
+## Gold Standard SOP Output
+
+For existing XBot tasks, the neutral map must be expanded into a node-level SOP before implementation or live-page exploration. This is the main guard against turning a simple inherited click flow into guesswork.
+
+Use this table shape:
+
+```text
+Order | Flow file | XBot node id/name | Node type | Page/modal/frame state | Exact action | Click target | Input/select value | Wait time or wait condition | Success proof | Exception/popup handling | Referenced Python | Playwright mapping | Allowed deviation
+```
+
+Every row must be traceable to `.flow.json`, referenced Python, or a video note marked as visual confirmation only.
+
+Required precision:
+
+- `Exact action` names the real operation: click, type, select, wait, loop, branch, API listener, file operation, account switch, or delivery.
+- `Click target` names the visible button/menu/tab/link when known, not only "click next".
+- `Input/select value` records the business value or variable source, with secrets redacted.
+- `Wait time or wait condition` records fixed sleeps, explicit wait nodes, polling loops, retry counts, timeout values, and state-based waits.
+- `Success proof` records the visible state, variable, response field, table row, file, delivery result, or page transition that proves the step worked.
+- `Exception/popup handling` records modal names, dismiss buttons, empty-state branches, login/captcha stops, retry branches, and cleanup.
+- `Referenced Python` records called file/function plus input/output/business purpose.
+- `Playwright mapping` records locator/frame strategy, response listener, request guard, idempotency rule, file validation, or diagnostic guard.
+- `Allowed deviation` is `No` unless the business owner or flow evidence justifies a difference.
+
+Do not write Playwright business code until this SOP is complete enough that another developer could manually follow it.
+
 ## Precision Checks
 
 Before implementing, answer these from the flow:
@@ -91,9 +117,12 @@ If the Playwright script behavior differs from the flow, explain why before chan
 If real browser behavior keeps failing:
 
 1. Stop retries.
-2. Reopen the flow map.
+2. Reopen the Gold Standard SOP.
 3. Find the first step where live state differs from mapped state.
-4. Add diagnostics or a guard for that state.
-5. Rerun from the smallest reproducible step.
+4. Capture focused diagnostics: screenshot when safe, current URL, frame URLs, visible text, relevant response shape, and blocking modal state.
+5. Add diagnostics or a guard for that exact mismatch.
+6. Rerun from the smallest reproducible step.
 
 Repeated refreshes, repeated export clicks, or repeated locator changes without flow comparison are failures of analysis, not debugging progress.
+
+Live-page diagnostics can explain why a step is blocked; they must not replace the XBot flow as the source of business truth.
