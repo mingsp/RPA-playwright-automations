@@ -34,6 +34,8 @@ Copy-Item .\finance_automation\tasks\delivery_fee_export\config.example.json .\f
 
 然后把 `config.local.json` 中的数据库和钉钉测试配置改成本机真实值。
 
+命令行运行时，是否推送由 `--deliver` 显式控制：不加 `--deliver` 只导出本地文件；加 `--deliver` 才上传并推送到配置的钉钉路线。
+
 环境变量方式仍然保留，适合平台 Worker 或临时命令行运行。真实配置只放本机环境变量、本地配置文件或平台 Worker 配置，不提交 GitHub。
 
 ```powershell

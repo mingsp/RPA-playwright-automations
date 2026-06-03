@@ -80,6 +80,36 @@ def test_config_from_file_loads_task_config(tmp_path):
     assert config.dingtalk.open_conversation_id == "conversation-id"
 
 
+def test_config_from_file_can_disable_delivery_even_when_file_enables_it(tmp_path):
+    config_path = tmp_path / "config.local.json"
+    config_path.write_text(
+        """{
+  "database": {
+    "host": "db-host",
+    "user": "db-user",
+    "password": "db-password",
+    "database": "db-name"
+  },
+  "delivery": {
+    "enabled": true,
+    "route_id": "finance-delivery-fee-dingtalk",
+    "dingtalk": {
+      "app_key": "app-key",
+      "app_secret": "app-secret",
+      "robot_code": "robot-code",
+      "open_conversation_id": "conversation-id"
+    }
+  }
+}""",
+        encoding="utf-8",
+    )
+
+    config = config_from_file(config_path, delivery_enabled=False)
+
+    assert config.delivery_enabled is False
+    assert config.dingtalk is None
+
+
 def test_write_delivery_fee_workbook(tmp_path):
     df = pd.DataFrame(
         [

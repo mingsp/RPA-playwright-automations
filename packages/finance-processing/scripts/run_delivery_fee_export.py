@@ -33,7 +33,7 @@ def main() -> int:
             args.config,
             output_root=args.output_root,
             run_date=args.run_date,
-            delivery_enabled=True if args.deliver else None,
+            delivery_enabled=args.deliver,
         )
     else:
         config = config_from_env(output_root=args.output_root, run_date=args.run_date, delivery_enabled=args.deliver)
