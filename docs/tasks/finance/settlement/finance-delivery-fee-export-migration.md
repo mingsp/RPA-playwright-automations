@@ -55,3 +55,8 @@
 
 - Unit tests cover date-window calculation, SQL business filters, workbook generation, and DingTalk upload using generated file path.
 - Real run requires test database and test DingTalk route configured locally.
+
+## Validation Evidence
+
+- `2026-06-03`: Local real run generated `美团配送数据_2026-06-03.xlsx` with 45 rows.
+- `2026-06-03`: DingTalk enterprise robot route using `robot_code + open_conversation_id` returned a process query key and pushed the file to the test group.

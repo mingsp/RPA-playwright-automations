@@ -39,8 +39,9 @@ class DatabaseConfig:
 class DingTalkConfig:
     app_key: str
     app_secret: str
-    robot_code: str
-    open_conversation_id: str
+    robot_code: str | None = None
+    open_conversation_id: str | None = None
+    chat_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -138,6 +139,7 @@ def get_dingtalk_access_token(config: DingTalkConfig) -> str:
         timeout=30,
     )
     payload = response.json()
+    _raise_for_oapi_error(payload, "get access token")
     if "access_token" not in payload:
         raise RuntimeError(f"DingTalk token response missing access_token: {payload}")
     return payload["access_token"]
@@ -151,8 +153,9 @@ def upload_dingtalk_file(config: DingTalkConfig, file_path: Path, access_token: 
             files={"media": file_obj},
             data={"type": "file"},
             timeout=120,
-        )
+    )
     payload = response.json()
+    _raise_for_oapi_error(payload, "upload file")
     if "media_id" not in payload:
         raise RuntimeError(f"DingTalk upload response missing media_id: {payload}")
     return payload["media_id"]
@@ -161,6 +164,40 @@ def upload_dingtalk_file(config: DingTalkConfig, file_path: Path, access_token: 
 def send_dingtalk_file(config: DingTalkConfig, file_path: Path) -> dict[str, Any]:
     access_token = get_dingtalk_access_token(config)
     media_id = upload_dingtalk_file(config, file_path, access_token)
+    if config.robot_code and config.open_conversation_id:
+        return send_dingtalk_robot_file(config, file_path, media_id, access_token)
+    return send_dingtalk_chat_file(config, media_id, access_token)
+
+
+def send_dingtalk_chat_file(config: DingTalkConfig, media_id: str, access_token: str) -> dict[str, Any]:
+    if not config.chat_id:
+        raise RuntimeError("DingTalk chat_id is required for chat file delivery.")
+    response = requests.post(
+        "https://oapi.dingtalk.com/chat/send",
+        params={"access_token": access_token},
+        headers={"Content-Type": "application/json"},
+        json={
+            "chatid": config.chat_id,
+            "msg": {
+                "msgtype": "file",
+                "file": {"media_id": media_id},
+            },
+        },
+        timeout=120,
+    )
+    payload = response.json()
+    _raise_for_oapi_error(payload, "send chat file")
+    return payload
+
+
+def send_dingtalk_robot_file(
+    config: DingTalkConfig,
+    file_path: Path,
+    media_id: str,
+    access_token: str,
+) -> dict[str, Any]:
+    if not config.robot_code or not config.open_conversation_id:
+        raise RuntimeError("DingTalk robot_code and open_conversation_id are required for robot file delivery.")
     msg_param = {
         "mediaId": media_id,
         "fileName": file_path.name,
@@ -183,7 +220,21 @@ def send_dingtalk_file(config: DingTalkConfig, file_path: Path) -> dict[str, Any
         ),
         timeout=120,
     )
-    return response.json()
+    payload = response.json()
+    _raise_for_robot_error(payload, "send robot file")
+    return payload
+
+
+def _raise_for_oapi_error(payload: dict[str, Any], operation: str) -> None:
+    errcode = payload.get("errcode")
+    if errcode not in (None, 0):
+        raise RuntimeError(f"DingTalk {operation} failed: {payload}")
+
+
+def _raise_for_robot_error(payload: dict[str, Any], operation: str) -> None:
+    code = payload.get("code")
+    if code:
+        raise RuntimeError(f"DingTalk {operation} failed: {payload}")
 
 
 def run_delivery_fee_export(config: DeliveryFeeConfig) -> DeliveryFeeManifest:
@@ -250,9 +301,11 @@ def config_from_env(
         dingtalk = DingTalkConfig(
             app_key=_required_env("SPANAI_DELIVERY_FEE_DINGTALK_APP_KEY"),
             app_secret=_required_env("SPANAI_DELIVERY_FEE_DINGTALK_APP_SECRET"),
-            robot_code=_required_env("SPANAI_DELIVERY_FEE_DINGTALK_ROBOT_CODE"),
-            open_conversation_id=_required_env("SPANAI_DELIVERY_FEE_DINGTALK_OPEN_CONVERSATION_ID"),
+            robot_code=os.environ.get("SPANAI_DELIVERY_FEE_DINGTALK_ROBOT_CODE"),
+            open_conversation_id=os.environ.get("SPANAI_DELIVERY_FEE_DINGTALK_OPEN_CONVERSATION_ID"),
+            chat_id=os.environ.get("SPANAI_DELIVERY_FEE_DINGTALK_CHAT_ID"),
         )
+        _validate_dingtalk_route(dingtalk)
 
     return DeliveryFeeConfig(output_root=root, db=db, dingtalk=dingtalk, delivery_enabled=delivery_enabled, run_date=run_date)
 
@@ -277,9 +330,11 @@ def config_from_file(
         dingtalk = DingTalkConfig(
             app_key=dingtalk_payload["app_key"],
             app_secret=dingtalk_payload["app_secret"],
-            robot_code=dingtalk_payload["robot_code"],
-            open_conversation_id=dingtalk_payload["open_conversation_id"],
+            robot_code=dingtalk_payload.get("robot_code"),
+            open_conversation_id=dingtalk_payload.get("open_conversation_id"),
+            chat_id=dingtalk_payload.get("chat_id"),
         )
+        _validate_dingtalk_route(dingtalk)
 
     configured_output_root = output_root or Path(payload.get("output_root", Path.cwd() / "outputs"))
     return DeliveryFeeConfig(
@@ -304,3 +359,13 @@ def _required_env(name: str) -> str:
     if not value:
         raise RuntimeError(f"{name} is required for delivery fee export.")
     return value
+
+
+def _validate_dingtalk_route(config: DingTalkConfig) -> None:
+    if config.chat_id:
+        return
+    if config.robot_code and config.open_conversation_id:
+        return
+    raise RuntimeError(
+        "DingTalk delivery requires either chat_id, or robot_code plus open_conversation_id."
+    )

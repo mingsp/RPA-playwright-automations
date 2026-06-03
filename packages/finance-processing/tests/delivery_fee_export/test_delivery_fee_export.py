@@ -78,6 +78,7 @@ def test_config_from_file_loads_task_config(tmp_path):
     assert config.delivery_route_id == "finance-delivery-fee-dingtalk"
     assert config.dingtalk is not None
     assert config.dingtalk.open_conversation_id == "conversation-id"
+    assert config.dingtalk.chat_id is None
 
 
 def test_config_from_file_can_disable_delivery_even_when_file_enables_it(tmp_path):
@@ -157,14 +158,55 @@ def test_send_dingtalk_file_uses_generated_file_path(tmp_path, monkeypatch):
             uploaded = kwargs["files"]["media"]
             assert uploaded.name == str(file_path)
             return FakeResponse({"media_id": "media-id"})
-        return FakeResponse({"ok": True})
+        return FakeResponse({"processQueryKey": "query-key"})
 
     monkeypatch.setattr("finance_automation.tasks.delivery_fee_export.runner.requests.get", fake_get)
     monkeypatch.setattr("finance_automation.tasks.delivery_fee_export.runner.requests.post", fake_post)
 
     response = send_dingtalk_file(config, file_path)
 
-    assert response == {"ok": True}
+    assert response == {"processQueryKey": "query-key"}
     assert sent[0][0] == "get"
     assert sent[1][0] == "post"
     assert sent[2][0] == "post"
+    assert sent[2][1] == "https://api.dingtalk.com/v1.0/robot/groupMessages/send"
+    body = sent[2][2]["data"]
+    assert "robot-code" in body
+    assert "conversation-id" in body
+    assert "media-id" in body
+
+
+def test_send_dingtalk_file_raises_when_robot_response_fails(tmp_path, monkeypatch):
+    file_path = tmp_path / "美团配送数据_2026-06-03.xlsx"
+    file_path.write_bytes(b"fake")
+    config = DingTalkConfig(
+        app_key="app-key",
+        app_secret="app-secret",
+        robot_code="robot-code",
+        open_conversation_id="conversation-id",
+    )
+
+    class FakeResponse:
+        def __init__(self, payload):
+            self._payload = payload
+
+        def json(self):
+            return self._payload
+
+    def fake_get(url, params, timeout):
+        return FakeResponse({"access_token": "token"})
+
+    def fake_post(url, **kwargs):
+        if "media/upload" in url:
+            return FakeResponse({"media_id": "media-id"})
+        return FakeResponse({"code": "resource.not.found", "message": "robot not found"})
+
+    monkeypatch.setattr("finance_automation.tasks.delivery_fee_export.runner.requests.get", fake_get)
+    monkeypatch.setattr("finance_automation.tasks.delivery_fee_export.runner.requests.post", fake_post)
+
+    try:
+        send_dingtalk_file(config, file_path)
+    except RuntimeError as exc:
+        assert "send robot file failed" in str(exc)
+    else:
+        raise AssertionError("Expected robot delivery failure to raise RuntimeError.")
