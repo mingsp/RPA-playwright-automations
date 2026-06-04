@@ -51,3 +51,22 @@ Before a coworker starts a new migration, read:
 - `docs/migration-skill-package-collection.md`: which Skill to use at each migration stage.
 - `docs/migration-deliverable-standard.md`: final handoff standard for a completed local migration project.
 - `docs/rpa-migration-pitfalls-and-solutions.md`: long-term pitfall and solution ledger.
+
+## Task Skill Accumulation
+
+Each completed migration should add or update a task skill under:
+
+```text
+skills/task-skills/<task-id>/SKILL.md
+```
+
+Task skills should stay concise and reusable. Include the task shape, gold-standard XBot facts, Playwright mapping, production gaps, and pitfalls that future migrations should check before browser work.
+
+Every completed task must explicitly answer:
+
+- whether it can go to production now;
+- which test/local values must be replaced with production config;
+- which env variables, accounts, browser profiles, delivery targets, registry flags, and resource locks must be confirmed;
+- which strict production gaps remain.
+
+Use an existing task skill as the template when closing a new task, and keep the main `xbot-playwright-migration` skill focused on shared migration rules.

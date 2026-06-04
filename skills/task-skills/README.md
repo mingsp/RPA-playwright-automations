@@ -18,6 +18,7 @@ Production handoff for completed finance pure-script tasks is summarized in `doc
 | Task skill | Use when |
 | --- | --- |
 | `finance-weekly-export` | Migrating or reviewing weekly Taobao/JD/Douyin finance file export tasks. |
+| `finance-taobao-eleme-invoice` | Migrating or reviewing Taobao/Eleme monthly finance invoice automation tasks. |
 | `finance-delivery-fee-export` | Migrating or reviewing pure-script Meituan delivery fee export tasks. |
 | `finance-cost-price-export` | Migrating or reviewing pure-script Meituan cost price export tasks. |
 | `finance-profit-loss-by-channel-ingest` | Migrating or reviewing QNH profit loss by-channel database ingest tasks. |

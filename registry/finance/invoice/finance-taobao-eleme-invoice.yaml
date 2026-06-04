@@ -7,7 +7,9 @@ delivery_target: finance-invoice-dingtalk
 owner: 财务自动化
 enabled: false
 schedule:
-  type: manual
+  type: monthly
+  day_of_month: 15
+  timezone: Asia/Shanghai
 runtime:
   type: conda
   env: qnh-playwright
@@ -15,6 +17,7 @@ working_directory: packages/finance-processing
 command:
   - python
   - scripts/run_taobao_eleme_invoice.py
+  - --auto-login
 outputs:
   artifact_root: packages/finance-processing/outputs
 resources:
