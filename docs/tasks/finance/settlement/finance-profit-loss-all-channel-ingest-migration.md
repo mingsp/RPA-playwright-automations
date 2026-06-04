@@ -43,3 +43,11 @@
 - `2026-06-04`: Re-ran the same date; database row count remained 45, proving idempotent replacement.
 - `2026-06-04`: Production-window test against local test database covered 33 dates from `2026-05-02` to `2026-06-03`; task succeeded with 1,488 fetched/inserted rows and 0 failed scopes.
 - `2026-06-04`: Standard 33-day window uses the shared guard that rejects date delay below 3 seconds, preventing smoke-test speed settings from being used for production-window runs.
+
+## Strict Production Gaps
+
+- The 33-day production-window run has only been verified against a local test database, not the production database.
+- Production database host, account, retention policy, backup/rollback plan, and table permissions still need platform-owner confirmation.
+- The registry entry is still disabled; exact daily schedule time, Worker assignment, retry policy, and alert route still need production approval.
+- Production row-count acceptance thresholds and downstream consumer checks are not yet signed off by finance/data owners.
+- Final production test should run once with production-like config, then compare manifest totals, database counts, and downstream query results before enabling the schedule.

@@ -8,8 +8,9 @@
 2. 遇到真实运行失败时，先查长期坑库，再做新的根因分析。
 3. 每完成一个完整业务，必须沉淀该业务遇到的问题、最终解决方案和可复用经验。
 4. 有通用价值的经验要同步提炼到 Skill，不能只留在聊天记录里。
-5. 提交 GitHub 前必须检查文档沉淀、测试结果和敏感信息。
-6. 开发前必须先完成 `docs/development-preparation.md`，再进入业务迁移开发。
+5. 每完成一个完整任务，必须维护一个任务级 Skill；每累计 3-5 个任务级 Skill，再做一次总 Skill 汇总。
+6. 提交 GitHub 前必须检查文档沉淀、测试结果和敏感信息。
+7. 开发前必须先完成 `docs/development-preparation.md`，再进入业务迁移开发。
 
 ## 2. Skill 包集合
 
@@ -24,6 +25,7 @@
 | 准备交付给平台负责人 | `xbot-playwright-migration` | `docs/migration-deliverable-standard.md`、`references/platform-integration.md` |
 | 平台负责人改造自动化平台页面、目录、任务视图、运行记录 | `ui-ux-pro-max`、`build-web-apps:frontend-testing-debugging` | `automation-platform/docs/application-development-mechanism.md` |
 | 需要新增或优化迁移 Skill | `skill-creator`、`superpowers:writing-skills` | `skills/xbot-playwright-migration/`、`docs/rpa-migration-pitfalls-and-solutions.md` |
+| 复用已完成的同类任务 | 对应 `skills/task-skills/<task_id>/SKILL.md` | 当前任务 README、迁移文档、长期坑库 |
 | 完成前声明“已完成/已修复/可提交” | `superpowers:verification-before-completion` | 相关测试输出、验收记录、长期坑库更新记录 |
 | GitHub 提交、PR、issue、协作开发 | `github:github` 或本地 Git 命令 | `automation-platform/docs/yingdao-app-migration-development-guide.md` 中的提交指令 |
 
@@ -180,6 +182,7 @@ superpowers:writing-skills
 
 ```text
 docs/rpa-migration-pitfalls-and-solutions.md
+skills/task-skills/<task_id>/SKILL.md
 skills/xbot-playwright-migration/references/pitfall-ledger.md
 skills/xbot-playwright-migration/references/prompt-templates.md
 ```
@@ -213,12 +216,15 @@ github:github
 | 文档 | 内容 |
 | --- | --- |
 | 当前业务迁移文档 | 影刀金标准、迁移设计、真实运行验收、业务输出、剩余风险。 |
+| 当前任务级 Skill | 任务金标准、复用入口、踩坑、验收结果、生产缺口。 |
 | `docs/migration-deliverable-standard.md` | 交付标准；每个业务都要按它自查。 |
 | `docs/rpa-migration-pitfalls-and-solutions.md` | 开发过程中遇到的问题、根因、最终解决方案、验证方式、复用条件。 |
 | `skills/xbot-playwright-migration/references/pitfall-ledger.md` | 如果问题有通用价值，写入精简坑表。 |
 | `skills/xbot-playwright-migration/references/prompt-templates.md` | 如果出现可复用的 Codex 指令，写入模板。 |
 
 如果某次业务开发没有遇到新问题，也要在业务迁移文档中写明“本次没有新增通用坑”，避免提交时漏检。
+
+任务级 Skill 的作用不是替代总 Skill，而是沉淀“这个任务如何迁移、如何测试、哪里容易错”。当任务级 Skill 累积到 3-5 个时，再把共同规则合并回总 Skill，避免总 Skill 过早膨胀。
 
 ## 5. 固定问题记录格式
 
@@ -277,7 +283,8 @@ github:github
 3. docs/rpa-migration-pitfalls-and-solutions.md 是否记录了本次遇到的问题和解决方案。
 4. 如果有通用经验，是否同步更新 xbot-playwright-migration 的 pitfall-ledger 或 prompt-templates。
 5. staged diff 是否包含本机路径、账号、密钥、群 ID、Token、Webhook、Worker Token。
-6. GitHub 账号是否是 202010917129。
+6. 每个完成的任务是否有 README、迁移文档、踩坑记录、任务级 Skill。
+7. GitHub 账号是否是 202010917129。
 
 检查通过后再提交并推送当前业务分支。
 ```

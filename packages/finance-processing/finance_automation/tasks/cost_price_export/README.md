@@ -94,3 +94,9 @@ python .\scripts\run_cost_price_export.py --config .\finance_automation\tasks\co
 | 2 | `main.flow.json` | 调用 `send.send_file()` | `--deliver` 时调用钉钉企业机器人交付模块 |
 
 影刀包中的生产数据库、钉钉密钥、群 ID 和本机路径只作为流程证据，不进入 GitHub。
+
+## Reuse Notes
+
+- Task skill: `skills/task-skills/finance-cost-price-export/SKILL.md`
+- Migration record: `docs/tasks/finance/settlement/finance-cost-price-export-migration.md`
+- 当前 registry 仍为手动任务；正式生产定时、生产库配置和生产钉钉交付还需要后续对齐。

@@ -15,6 +15,14 @@ It contains:
 - `SKILL.md`: main trigger, workflow, and routing rules.
 - `references/`: layered reference documents for preflight, XBot flow analysis, implementation, pitfalls, handoff, validation, and prompts.
 
+Task-level skills live in:
+
+```text
+skills/task-skills/
+```
+
+They capture the reusable details of one completed migration task. Use them after loading the main migration skill when a new task resembles an existing task.
+
 ## Who Uses It
 
 Migration developers use `xbot-playwright-migration` to:

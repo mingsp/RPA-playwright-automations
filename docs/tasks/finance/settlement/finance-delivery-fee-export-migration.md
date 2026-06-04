@@ -60,3 +60,9 @@
 
 - `2026-06-03`: Local real run generated `美团配送数据_2026-06-03.xlsx` with 45 rows.
 - `2026-06-03`: DingTalk enterprise robot route using `robot_code + open_conversation_id` returned a process query key and pushed the file to the test group.
+
+## Strict Production Gaps
+
+- The task registry is still `manual`; production cadence and exact schedule time have not been enabled.
+- Production database and production DingTalk route must be configured through ignored local/Worker config before production use.
+- Final production test still needs to verify generated file row count, DingTalk delivery receipt, and finance recipient acceptance.

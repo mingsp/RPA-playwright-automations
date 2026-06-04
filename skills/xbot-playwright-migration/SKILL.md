@@ -85,6 +85,7 @@ If the live page later disagrees with the SOP, stop at the first mismatch. Captu
 
 6. Record reusable learning.
    - Update docs and this skill when a new pitfall is discovered and fixed.
+   - Update or create the task-level skill under `skills/task-skills/<task-id>/SKILL.md` when a complete task is delivered.
    - Keep business summaries readable; keep secrets, local paths, and machine details out of GitHub.
 
 ## Gold-Standard Translation Rules
@@ -150,5 +151,6 @@ Stop and re-investigate when any appear:
 - A real UI/API platform run succeeds only when platform-owner integration is explicitly in scope.
 - Real DingTalk/database/downstream delivery succeeds when requested.
 - Tests pass.
+- Task README, migration document, pitfall record, and task-level skill are updated.
 - Secret/local-path scan is clean.
 - GitHub commit uses the allowed account.

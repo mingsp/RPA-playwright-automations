@@ -40,3 +40,9 @@ python .\scripts\run_profit_loss_all_channel_ingest.py --target-date 2026-06-02
 ```
 
 真实配置放在 `config.local.json`，不提交 GitHub。
+
+## Reuse Notes
+
+- Task skill: `skills/task-skills/finance-profit-loss-all-channel-ingest/SKILL.md`
+- Migration record: `docs/tasks/finance/settlement/finance-profit-loss-all-channel-ingest-migration.md`
+- 当前已完成本地测试库 33 天生产窗口重跑；正式生产库写入、调度启用、告警和下游验收仍需后续对齐。

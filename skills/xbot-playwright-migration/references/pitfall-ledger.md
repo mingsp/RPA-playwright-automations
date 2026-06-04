@@ -20,6 +20,7 @@ Use this before and during every migration. Each pitfall below happened or was e
 | Trusting visible date inputs only. | UI inputs can display one range while export request payload or selected row differs. | Added request-level date guard for export submission when possible. | Validate critical filters by reading both UI state and request/data evidence. |
 | Store/account scope not selected. | The script proceeded after date selection without confirming "all stores" or target scope. | Added select-and-read guard for store scope before export. | Every critical filter needs write-and-read confirmation. |
 | Treating a task-specific finance rule as a universal rule. | A previous migration pattern was reused without checking the current business flow. | Skill now requires task classification and pattern selection per migration. | Choose pattern from business + XBot flow, not from memory of the last task. |
+| Smoke-test date windows leak into production-style runs. | A local config or command keeps `days=1` or `--target-date` from testing. | Standard tasks now reject accidental short windows unless a single-date repair is explicit. | Treat short windows as repair/smoke only; production-window tests must use the XBot business window. |
 
 ## 3. Taobao-Style Page Pitfalls
 
@@ -51,6 +52,8 @@ Use this before and during every migration. Each pitfall below happened or was e
 | Douyin run fails with missing group id env. | The URL requires a business group id that must not be committed. | Read group id from local environment and fail with a clear message if absent. | Preflight must list platform URL parameters and required local env. |
 | Douyin export records remain above capacity after cleanup. | The platform has a remote export-record limit, and a fixed cleanup cap may leave enough old records to block or falsely stop a new export. | Delete dynamically based on current record count; allow a new export when records are below the hard platform limit; fail only when no capacity remains. | For every platform with export-record limits, model hard limit, safety target, cleanup loop, and manual fallback. |
 | Merchant login state disappears in a new browser profile. | A new or server-side Chrome profile was launched instead of the trusted local profile. | Use the intended local Chrome automation profile and preserve it outside install/repo directories. | Separate server control plane from local Worker/browser executor. |
+| Pure-script XBot tasks are rewritten as browser automations. | The flow package contains orchestration nodes, but the real business logic lives in Python. | Preserve the Python business logic, isolate secrets, and add runner/config/registry/tests instead of forcing Playwright. | When `.flow.json` only invokes Python modules, classify the task as pure script before writing browser code. |
+| Long QNH API loops fail with `403 Forbidden`. | Smoke-test request delays are too short for a 33-day production-style window. | Restore XBot-style pacing and reject standard-window runs with date delay below 3 seconds. | Production-window tests must keep business pacing; only explicit smoke mode may shorten delays. |
 
 ## 6. DingTalk Delivery Pitfalls
 
@@ -80,6 +83,7 @@ Use this before and during every migration. Each pitfall below happened or was e
 | Generated files, SQLite data, logs, or downloads get staged. | Worktree contains real run outputs. | Keep outputs ignored and stage only source/docs/tests intentionally. | Always inspect `git status` and `git diff --stat` before commit. |
 | Commit or issue uses the wrong account. | Multiple GitHub identities exist. | Check local Git identity and authenticated account before push/issue work. | Verify identity when user restricts account usage. |
 | Fixes are not captured in reusable docs. | The team solves a pitfall once but future agents repeat it. | Update skill references and closure docs during migration closeout. | Make "docs/skill updated" part of the completion checklist. |
+| A completed task lacks a task-level skill. | The implementation works locally, but future migrations cannot find the reusable task pattern. | Add `skills/task-skills/<task-id>/SKILL.md` and link it from task docs or skill collection docs. | Every completed task needs README, migration doc, pitfall update, and task-level skill before submit. |
 
 ## 9. Diagnostic Rule
 
