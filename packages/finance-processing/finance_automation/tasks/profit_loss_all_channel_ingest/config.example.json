@@ -1,0 +1,38 @@
+{
+  "output_root": "outputs",
+  "database": {
+    "host": "<mysql-host>",
+    "port": 3306,
+    "user": "<mysql-user>",
+    "password": "<mysql-password>",
+    "database": "<mysql-database>",
+    "charset": "utf8mb4"
+  },
+  "qnh_api": {
+    "et": "<qnh-_et-cookie>",
+    "cdp_endpoint": "http://127.0.0.1:9224",
+    "mtgsig_url": "<mtgsig-service-url>",
+    "request_delay_seconds": 1,
+    "page_size": 50,
+    "timeout_seconds": 60
+  },
+  "cookie_store": {
+    "host": "<cookie-db-host>",
+    "port": 3306,
+    "user": "<cookie-db-user>",
+    "password": "<cookie-db-password>",
+    "database": "<cookie-db-name>",
+    "table": "qnh_cookies_data",
+    "platform": "牵牛花",
+    "account": "<qnh-cookie-account>",
+    "date_column": "date",
+    "cookie_column": "<optional-cookie-column>"
+  },
+  "run": {
+    "days": 33,
+    "poitypes": [0, 1],
+    "retention_months": 6,
+    "scope_delay_seconds": 2,
+    "date_delay_seconds": 3
+  }
+}

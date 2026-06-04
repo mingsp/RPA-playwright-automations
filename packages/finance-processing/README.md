@@ -10,6 +10,8 @@ Current tasks:
 | Taobao/Eleme invoice | `finance-taobao-eleme-invoice` | `invoice` | Planned migration |
 | Delivery fee export | `finance-delivery-fee-export` | `settlement` | Runnable after local DB and DingTalk config |
 | Cost price export | `finance-cost-price-export` | `settlement` | Runnable after local DB and DingTalk config |
+| QNH profit loss by-channel ingest | `finance-profit-loss-by-channel-ingest` | `settlement` | Runnable after local test DB and QNH cookie config |
+| QNH profit loss all-channel ingest | `finance-profit-loss-all-channel-ingest` | `settlement` | Runnable after local test DB and QNH cookie config |
 
 The first runnable task is weekly finance export automation for:
 
@@ -103,3 +105,27 @@ Run export and delivery:
 ```powershell
 python .\scripts\run_cost_price_export.py --deliver
 ```
+
+## QNH Profit Loss Ingest
+
+The two QNH profit loss ingest tasks are pure script migrations from XBot packages. They read the latest QNH `_et` cookie from the configured cookie database, call QNH APIs, and write data into MySQL with a transaction-protected idempotent replace strategy.
+
+Local test database setup:
+
+```powershell
+python .\scripts\create_profit_loss_test_database.py --user <mysql-user> --password <mysql-password> --database spanai_qnh_test
+```
+
+Run by-channel ingest for one day:
+
+```powershell
+python .\scripts\run_profit_loss_by_channel_ingest.py --days 1
+```
+
+Run all-channel ingest for one day:
+
+```powershell
+python .\scripts\run_profit_loss_all_channel_ingest.py --days 1
+```
+
+真实 cookie 数据库、mtgsig 服务地址、数据库账号只放在任务级 `config.local.json` 或环境变量中，不提交 GitHub。
