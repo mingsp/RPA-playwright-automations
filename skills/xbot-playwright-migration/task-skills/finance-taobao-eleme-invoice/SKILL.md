@@ -44,11 +44,21 @@ Use this task skill when migrating or maintaining the Taobao/Eleme finance invoi
 
 ## Production Gaps To Check
 
+- Can go production now: no, not as a strict unattended production task.
 - Account restore can trigger SMS or environment-risk verification. Do not repeatedly automate login.
 - A run whose invoice projects all succeed can still be marked failed if the final personal-account restore fails.
 - Strict unattended production requires a confirmed account strategy: stable trusted profile, manual login precheck, manual restore, dedicated worker/profile, or official authorization path.
 - First production run for a new monthly window should be watched by a human.
 - Keep registry disabled until platform scheduling, resource locks, and account strategy are accepted.
+
+## Production Config To Replace
+
+- Replace test default invoice email with the approved production default recipient.
+- Replace test Baoji invoice email with the approved production Baoji recipient.
+- Put total account username/password in ignored Worker config only.
+- Put restore account username/password in ignored Worker config only.
+- Set a total-account display hint for readiness checks when the browser is already on the total account.
+- Keep Chrome profile, cookies, env files, source materials, videos, logs, and generated invoices out of GitHub.
 
 ## Reusable Pitfalls
 

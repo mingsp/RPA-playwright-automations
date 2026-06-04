@@ -49,12 +49,22 @@ Use this task skill when migrating or maintaining the completed finance weekly e
 
 ## Production Acceptance
 
+- Can go production now: yes, after production Worker config is present.
 - Platform can dispatch the task.
 - Local Worker claims and executes it with the trusted browser profile.
 - All three platform files are produced and validated.
 - Artifacts are uploaded to the control plane.
 - Delivery succeeds through the configured DingTalk route.
 - Registry resource locks protect shared accounts, Chrome profile, and output scope.
+
+## Production Config To Replace
+
+- Use the stable Worker Chrome profile with Taobao, JD, and Douyin login state.
+- Set the production Douyin business group id in ignored Worker env/config.
+- Set the production DingTalk delivery target in ignored Worker env/config.
+- Optionally set the production finance output root.
+- Restart the Worker after changing env, delivery config, or Chrome profile settings.
+- Keep cookies, generated workbooks, logs, local paths, group ids, tokens, and webhooks out of GitHub.
 
 ## Validation Evidence Expected
 

@@ -55,4 +55,11 @@ skills/xbot-playwright-migration/task-skills/<task-id>/SKILL.md
 
 Task skills should stay concise and reusable. Include the task shape, gold-standard XBot facts, Playwright mapping, production gaps, and pitfalls that future migrations should check before browser work.
 
+Every completed task must explicitly answer:
+
+- whether it can go to production now;
+- which test/local values must be replaced with production config;
+- which env variables, accounts, browser profiles, delivery targets, registry flags, and resource locks must be confirmed;
+- which strict production gaps remain.
+
 Use `skills/xbot-playwright-migration/task-skills/template/SKILL.md` when closing a new task.

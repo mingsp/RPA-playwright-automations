@@ -35,6 +35,13 @@ Copy this structure when closing a completed migration. Keep the task skill shor
 
 ## Production Gaps To Check
 
+- Can go production now: yes/no, with one sentence explaining why.
+- Production config to replace:
+  - account/login state:
+  - delivery target:
+  - date/window or schedule:
+  - local env variables:
+  - platform registry/enabled flag:
 - List any gap between local validation and strict unattended production.
 - Include platform integration, login state, delivery, resource locks, and first production run requirements.
 

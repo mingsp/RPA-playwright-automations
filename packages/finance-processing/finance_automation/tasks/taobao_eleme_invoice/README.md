@@ -32,6 +32,33 @@ Strict production gaps:
 - The monthly production window for opening the previous month has not yet been validated on the first real production date for this task.
 - Platform integration is intentionally not done in this script repository; registry remains disabled until the platform owner wires scheduling, worker resource locks, and run monitoring.
 
+## Production Readiness
+
+Can go production now: **no, not as a strict unattended production task yet**.
+
+The invoice business flow itself is validated, but production enablement is blocked by account-restore risk verification and pending platform integration.
+
+Production config to replace or confirm:
+
+| Config | Purpose | Production note |
+| --- | --- | --- |
+| Chrome/CDP profile | Holds Taobao/Eleme merchant login state. | Use a trusted Worker profile; avoid a fresh browser profile. |
+| `TAOBAO_ELEME_INVOICE_EMAIL_DEFAULT` | Default invoice recipient. | Replace test email with the approved production finance recipient. |
+| `TAOBAO_ELEME_INVOICE_EMAIL_BAOJI` | Baoji invoice recipient. | Replace test email with the approved production Baoji recipient. |
+| `TAOBAO_ELEME_INVOICE_TOTAL_USERNAME` / password | Total account used to submit invoices. | Store only in ignored Worker env/config. |
+| `TAOBAO_ELEME_INVOICE_RESTORE_USERNAME` / password | Personal work account restored after all projects finish. | Store only in ignored Worker env/config; decide how SMS/risk verification is handled. |
+| `TAOBAO_ELEME_INVOICE_TOTAL_ACCOUNT_HINT` | Readiness check for the total account. | Set to a non-secret display hint that proves the browser is already on the total account. |
+| Registry `enabled` | Platform scheduling. | Keep `false` until account strategy and first production watched run are accepted. |
+
+Before enabling production:
+
+- Confirm the account strategy: trusted long-lived profile, manual pre-login and restore, dedicated Worker/profile, or official authorization path.
+- Confirm production recipient emails and Baoji routing with finance.
+- Run the first real production window watched by a human, for example the 15th opening the previous month.
+- Confirm all three invoice projects finish before account restore.
+- Confirm the run policy when account restore fails: manual intervention, alerting, and whether the business run is considered complete.
+- Keep env files, cookies, Chrome profile, invoices, run logs, source materials, and videos out of GitHub.
+
 ## Directory Contract
 
 ```text
