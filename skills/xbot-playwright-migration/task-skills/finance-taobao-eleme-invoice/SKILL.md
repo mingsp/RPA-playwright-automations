@@ -1,3 +1,8 @@
+---
+name: finance-taobao-eleme-invoice-task
+description: Use when maintaining or using lessons from the Taobao/Eleme finance invoice migration, including XBot flow facts, monthly invoice submission rules, Playwright mappings, account restore risks, and production-readiness checks.
+---
+
 # Finance Taobao Eleme Invoice Task Skill
 
 Use this task skill when migrating or maintaining the Taobao/Eleme finance invoice workflow.

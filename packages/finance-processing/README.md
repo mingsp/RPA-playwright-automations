@@ -7,7 +7,7 @@ Current tasks:
 | Task | Registry id | Folder | Status |
 | --- | --- | --- | --- |
 | Weekly billing export | `finance-weekly-export` | `weekly-billing` | Runnable |
-| Taobao/Eleme invoice | `finance-taobao-eleme-invoice` | `invoice` | Script implemented, pending real browser validation |
+| Taobao/Eleme invoice | `finance-taobao-eleme-invoice` | `invoice` | Business flow validated; strict production gaps documented |
 
 The first runnable task is weekly finance export automation for:
 

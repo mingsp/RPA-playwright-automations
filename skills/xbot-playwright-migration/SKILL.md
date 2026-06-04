@@ -32,7 +32,7 @@ Read only the files needed for the current task:
 | Validate before done | `references/validation-checklist.md` |
 | Reuse prompts | `references/prompt-templates.md` |
 | Finance example only | `references/finance-case-study.md` and `references/finance-closure-lessons.md` |
-| Similar completed task exists | `task-skills/<task-id>.md` |
+| Similar completed task exists | `task-skills/<task-id>/SKILL.md` |
 
 ## Gold Standard SOP Gate
 

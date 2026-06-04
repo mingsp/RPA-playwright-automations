@@ -50,7 +50,9 @@ Before a coworker starts a new migration, read:
 Each completed migration should add or update a task skill under:
 
 ```text
-skills/xbot-playwright-migration/task-skills/
+skills/xbot-playwright-migration/task-skills/<task-id>/SKILL.md
 ```
 
 Task skills should stay concise and reusable. Include the task shape, gold-standard XBot facts, Playwright mapping, production gaps, and pitfalls that future migrations should check before browser work.
+
+Use `skills/xbot-playwright-migration/task-skills/template/SKILL.md` when closing a new task.
