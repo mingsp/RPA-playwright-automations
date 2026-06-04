@@ -41,8 +41,22 @@ python .\scripts\run_profit_loss_all_channel_ingest.py --target-date 2026-06-02
 
 真实配置放在 `config.local.json`，不提交 GitHub。
 
+## Production Readiness
+
+当前结论：代码迁移已完成，本地测试库已完成 33 天生产窗口重跑；仓库默认配置不能直接上线生产。
+
+上线生产前必须完成：
+
+1. 在生产 Worker 上创建本任务的 `config.local.json` 或等价 Worker 配置。
+2. 替换目标生产数据库配置：`host`、`port`、`user`、`password`、`database`、`charset`，并确认目标表权限、备份、回滚和保留策略。
+3. 配置牵牛花 API 访问来源：`mtgsig_url`，以及 `qnh_api.et` 或 `cookie_store` 数据库读取方式；生产环境不能依赖临时手动 token。
+4. 保持标准运行窗口为最近 33 天，`date_delay_seconds` 不低于 3 秒；定时生产运行不要使用 `--target-date`。
+5. 当前 registry 仍是 `enabled: false`；上线前需要确认每日调度时间、指定 Worker、确认重试和告警路线。
+6. 做一次生产前验收：对比运行 manifest、数据库行数、下游查询结果，并由财务或数据接收方确认。
+
 ## Reuse Notes
 
 - Task skill: `skills/task-skills/finance-profit-loss-all-channel-ingest/SKILL.md`
 - Migration record: `docs/tasks/finance/settlement/finance-profit-loss-all-channel-ingest-migration.md`
+- Production readiness summary: `docs/tasks/finance/settlement/finance-pure-script-production-readiness.md`
 - 当前已完成本地测试库 33 天生产窗口重跑；正式生产库写入、调度启用、告警和下游验收仍需后续对齐。

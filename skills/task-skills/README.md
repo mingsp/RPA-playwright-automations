@@ -11,6 +11,8 @@ Use order for a new migration:
 
 When 3-5 task-level skills accumulate, summarize the shared rules back into `skills/xbot-playwright-migration`.
 
+Production handoff for completed finance pure-script tasks is summarized in `docs/tasks/finance/settlement/finance-pure-script-production-readiness.md`. Each task skill should say whether the task is directly production-ready and what production config must be replaced.
+
 ## Current Task Skills
 
 | Task skill | Use when |

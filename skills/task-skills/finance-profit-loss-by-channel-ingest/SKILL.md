@@ -47,9 +47,17 @@ Known validation evidence:
 
 ## Production Gaps
 
-- Production DB write has not been accepted yet; local test DB only.
-- Registry remains disabled until schedule time, Worker assignment, retry policy, and alert route are approved.
-- Finance/data owners still need to approve row-count expectations and downstream query checks.
+Current conclusion: implementation is complete and a 33-day production-window run passed against the local test database, but repository defaults are not directly production-ready.
+
+Before production:
+
+1. Create ignored task config or Worker config for this task.
+2. Replace target production database `host`, `port`, `user`, `password`, `database`, and `charset`; confirm table permissions, backup, rollback, and retention policy.
+3. Configure QNH API access through `mtgsig_url` plus either `qnh_api.et` or a production cookie-store database source.
+4. Keep the scheduled command on the standard 33-day window. Do not use `--target-date` except approved single-date repair.
+5. Keep `date_delay_seconds >= 3` for standard-window runs.
+6. Enable registry only after daily schedule time, Worker assignment, retry policy, and alert route are approved.
+7. Validate manifest totals, database row counts, downstream queries, and finance/data owner signoff.
 
 ## Common Mistakes
 

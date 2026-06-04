@@ -36,8 +36,16 @@ This is a pure-script migration. XBot orchestrates Python modules; the migrated 
 
 ## Production Gaps
 
-- Registry is still manual; production cadence and schedule time are not enabled.
-- Production database and production DingTalk route still require platform-owner configuration and final delivery acceptance.
+Current conclusion: implementation is complete and local/test delivery has been validated, but the repository defaults are not directly production-ready.
+
+Before production:
+
+1. Create ignored task config or Worker config for this task.
+2. Replace production database `host`, `port`, `user`, `password`, `database`, and `charset`.
+3. Replace production DingTalk `app_key`, `app_secret`, `robot_code`, and `open_conversation_id` if file delivery is required.
+4. Enable `--deliver` in the production command only after the route is confirmed.
+5. Change registry from disabled manual mode to the approved schedule, Worker, retry, and alert policy.
+6. Verify workbook row count, workbook fields, DingTalk receipt, and finance recipient acceptance.
 
 ## Common Mistakes
 

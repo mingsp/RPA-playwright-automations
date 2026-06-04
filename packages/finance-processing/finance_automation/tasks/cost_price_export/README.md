@@ -95,8 +95,22 @@ python .\scripts\run_cost_price_export.py --config .\finance_automation\tasks\co
 
 影刀包中的生产数据库、钉钉密钥、群 ID 和本机路径只作为流程证据，不进入 GitHub。
 
+## Production Readiness
+
+当前结论：代码迁移已完成，本地真实导出和测试钉钉路线已验证；仓库默认配置不能直接上线生产。
+
+上线生产前必须完成：
+
+1. 在生产 Worker 上创建本任务的 `config.local.json` 或等价 Worker 配置。
+2. 替换生产数据库配置：`host`、`port`、`user`、`password`、`database`、`charset`。
+3. 如需推送群文件，替换生产钉钉路线配置：`app_key`、`app_secret`、`robot_code`、`open_conversation_id`，并在生产命令中启用 `--deliver`。
+4. 配置生产输出目录和文件留存策略，确认生成的 Excel 会被平台归档或清理。
+5. 当前 registry 仍是 `enabled: false` + `schedule.type: manual`；上线前需要改为正式调度、指定 Worker、确认重试和告警路线。
+6. 做一次生产前验收：核对导出行数、Excel 字段、钉钉文件接收情况和财务接收人确认。
+
 ## Reuse Notes
 
 - Task skill: `skills/task-skills/finance-cost-price-export/SKILL.md`
 - Migration record: `docs/tasks/finance/settlement/finance-cost-price-export-migration.md`
+- Production readiness summary: `docs/tasks/finance/settlement/finance-pure-script-production-readiness.md`
 - 当前 registry 仍为手动任务；正式生产定时、生产库配置和生产钉钉交付还需要后续对齐。
