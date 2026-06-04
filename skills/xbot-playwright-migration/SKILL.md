@@ -32,6 +32,7 @@ Read only the files needed for the current task:
 | Validate before done | `references/validation-checklist.md` |
 | Reuse prompts | `references/prompt-templates.md` |
 | Finance example only | `references/finance-case-study.md` and `references/finance-closure-lessons.md` |
+| Similar completed task exists | `task-skills/<task-id>.md` |
 
 ## Gold Standard SOP Gate
 
@@ -85,6 +86,7 @@ If the live page later disagrees with the SOP, stop at the first mismatch. Captu
 
 6. Record reusable learning.
    - Update docs and this skill when a new pitfall is discovered and fixed.
+   - Add or update a task-specific skill under `task-skills/` when a migration is completed.
    - Keep business summaries readable; keep secrets, local paths, and machine details out of GitHub.
 
 ## Gold-Standard Translation Rules

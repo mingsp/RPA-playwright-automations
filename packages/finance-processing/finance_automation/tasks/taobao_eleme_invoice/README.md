@@ -10,10 +10,27 @@ This automation migrates the existing Yingdao/XBot finance invoice workflow into
 
 ## Current Status
 
-- Status: script implemented, pending real browser validation
+- Status: Playwright script implemented and real browser validation completed for the invoice business flow
 - Registry: `registry/finance/invoice/finance-taobao-eleme-invoice.yaml`
-- Default registry state: disabled until the real workflow is implemented and verified
+- Default registry state: disabled until platform integration and strict production acceptance are completed
 - Source material folder: `source_materials/`
+
+Validated business behavior:
+
+- The task can switch to the total account when the trusted Chrome profile is already in a usable state.
+- It processes all three invoice projects: technical service fee, store promotion fee, and call-order/value-added service.
+- It selects digital electronic ordinary invoice only.
+- It enables invoice remark.
+- It routes Baoji invoice titles to the Baoji email config and all other titles to the default email config.
+- It skips "no data" and zero remaining invoice amount without submitting.
+- A historical month with invoiceable amount was submitted successfully and delivered by email in local validation.
+
+Strict production gaps:
+
+- The final account-restore login can trigger Taobao/Eleme risk verification such as SMS code or "current environment abnormal" checks. The script stops after one attempt and does not repeatedly automate login.
+- The task is not yet a fully unattended production job until account restore is handled by a stable trusted profile, manual pre-login procedure, official authorization path, or platform-level operating rule.
+- The monthly production window for opening the previous month has not yet been validated on the first real production date for this task.
+- Platform integration is intentionally not done in this script repository; registry remains disabled until the platform owner wires scheduling, worker resource locks, and run monitoring.
 
 ## Directory Contract
 
@@ -106,4 +123,5 @@ Before this task can be enabled in the platform, provide:
 - output or delivery validation;
 - migration document under `docs/tasks/finance/invoice/`;
 - updated pitfall ledger when new reusable problems are discovered;
+- task-specific migration skill under `skills/xbot-playwright-migration/task-skills/`;
 - non-secret platform registry and resource lock proposal.

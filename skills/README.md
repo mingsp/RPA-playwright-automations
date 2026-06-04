@@ -14,6 +14,7 @@ It contains:
 
 - `SKILL.md`: main trigger, workflow, and routing rules.
 - `references/`: layered reference documents for preflight, XBot flow analysis, implementation, pitfalls, handoff, validation, and prompts.
+- `task-skills/`: task-specific migration lessons produced after each completed migration.
 
 ## Who Uses It
 
@@ -43,3 +44,13 @@ Before a coworker starts a new migration, read:
 - `docs/migration-skill-package-collection.md`: which Skill to use at each migration stage.
 - `docs/migration-deliverable-standard.md`: final handoff standard for a completed local migration project.
 - `docs/rpa-migration-pitfalls-and-solutions.md`: long-term pitfall and solution ledger.
+
+## Task Skill Accumulation
+
+Each completed migration should add or update a task skill under:
+
+```text
+skills/xbot-playwright-migration/task-skills/
+```
+
+Task skills should stay concise and reusable. Include the task shape, gold-standard XBot facts, Playwright mapping, production gaps, and pitfalls that future migrations should check before browser work.
