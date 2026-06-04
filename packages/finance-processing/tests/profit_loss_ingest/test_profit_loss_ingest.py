@@ -6,12 +6,17 @@ from pathlib import Path
 from finance_automation.tasks.profit_loss_all_channel_ingest.definition import ALL_CHANNEL_DEFINITION
 from finance_automation.tasks.profit_loss_by_channel_ingest.definition import BY_CHANNEL_DEFINITION
 from finance_automation.tasks.profit_loss_ingest_common import (
+    DEFAULT_PROFIT_LOSS_DAYS,
+    DatabaseConfig,
+    IngestRunConfig,
+    QnhApiConfig,
     build_create_table_sql,
     build_insert_sql,
     calculate_date_range,
     config_from_file,
     extract_qnh_et,
     parse_value,
+    validate_profit_loss_window,
 )
 from finance_automation.tasks import profit_loss_ingest_common as common
 
@@ -22,10 +27,48 @@ def test_calculate_date_range_defaults_to_yesterday_backwards():
     assert dates == [date(2026, 5, 31), date(2026, 6, 1), date(2026, 6, 2)]
 
 
+def test_calculate_date_range_defaults_to_xbot_33_day_window():
+    dates = calculate_date_range(run_date=date(2026, 6, 4))
+
+    assert len(dates) == DEFAULT_PROFIT_LOSS_DAYS
+    assert dates[0] == date(2026, 5, 2)
+    assert dates[-1] == date(2026, 6, 3)
+
+
 def test_calculate_date_range_accepts_single_target_date():
     dates = calculate_date_range(run_date=date(2026, 6, 3), days=33, target_date=date(2026, 6, 1))
 
     assert dates == [date(2026, 6, 1)]
+
+
+def test_validate_profit_loss_window_rejects_accidental_short_window():
+    config = IngestRunConfig(
+        db=DatabaseConfig(host="db", user="user", password="password", database="finance"),
+        api=QnhApiConfig(et="et", mtgsig_url="http://mtgsig"),
+        output_root=Path("outputs"),
+        run_date=date(2026, 6, 4),
+        days=1,
+    )
+
+    try:
+        validate_profit_loss_window(config)
+    except ValueError as exc:
+        assert "rolling 33-day window" in str(exc)
+    else:
+        raise AssertionError("Expected short profit loss window to be rejected.")
+
+
+def test_validate_profit_loss_window_allows_explicit_single_date_repair():
+    config = IngestRunConfig(
+        db=DatabaseConfig(host="db", user="user", password="password", database="finance"),
+        api=QnhApiConfig(et="et", mtgsig_url="http://mtgsig"),
+        output_root=Path("outputs"),
+        run_date=date(2026, 6, 4),
+        days=1,
+        target_date=date(2026, 6, 2),
+    )
+
+    validate_profit_loss_window(config)
 
 
 def test_parse_value_prefers_origin_value():

@@ -16,6 +16,7 @@ import requests
 
 DEFAULT_CHARSET = "utf8mb4"
 DEFAULT_POITYPE_MAP = {0: "总部", 1: "加盟商"}
+DEFAULT_PROFIT_LOSS_DAYS = 33
 
 
 @dataclass(frozen=True)
@@ -59,8 +60,9 @@ class IngestRunConfig:
     api: QnhApiConfig
     output_root: Path
     run_date: date | None = None
-    days: int = 33
+    days: int = DEFAULT_PROFIT_LOSS_DAYS
     target_date: date | None = None
+    allow_short_window: bool = False
     poitypes: tuple[int, ...] = (0, 1)
     retention_months: int = 6
     scope_delay_seconds: float = 2
@@ -172,7 +174,8 @@ def config_from_file(
         ),
         run_date=run_date,
         target_date=target_date,
-        days=days if days is not None else int(run_payload.get("days", 33)),
+        days=days if days is not None else int(run_payload.get("days", DEFAULT_PROFIT_LOSS_DAYS)),
+        allow_short_window=bool(run_payload.get("allow_short_window", False)),
         poitypes=tuple(int(value) for value in run_payload.get("poitypes", [0, 1])),
         retention_months=int(run_payload.get("retention_months", 6)),
         scope_delay_seconds=float(run_payload.get("scope_delay_seconds", 2)),
@@ -219,7 +222,8 @@ def config_from_env(
         ),
         run_date=run_date,
         target_date=target_date,
-        days=days if days is not None else int(os.environ.get("SPANAI_PROFIT_LOSS_DAYS", "33")),
+        days=days if days is not None else int(os.environ.get("SPANAI_PROFIT_LOSS_DAYS", str(DEFAULT_PROFIT_LOSS_DAYS))),
+        allow_short_window=_env_bool("SPANAI_PROFIT_LOSS_ALLOW_SHORT_WINDOW"),
         poitypes=tuple(int(value.strip()) for value in os.environ.get("SPANAI_PROFIT_LOSS_POITYPES", "0,1").split(",")),
         retention_months=int(os.environ.get("SPANAI_PROFIT_LOSS_RETENTION_MONTHS", "6")),
         scope_delay_seconds=float(os.environ.get("SPANAI_PROFIT_LOSS_SCOPE_DELAY_SECONDS", "2")),
@@ -240,6 +244,16 @@ def calculate_date_range(
     current = run_date or datetime.now(ZoneInfo("Asia/Shanghai")).date()
     end_date = current - timedelta(days=1)
     return [end_date - timedelta(days=index) for index in range(days - 1, -1, -1)]
+
+
+def validate_profit_loss_window(config: IngestRunConfig) -> None:
+    if config.target_date:
+        return
+    if config.days < DEFAULT_PROFIT_LOSS_DAYS and not config.allow_short_window:
+        raise ValueError(
+            f"Profit loss ingest must process the rolling {DEFAULT_PROFIT_LOSS_DAYS}-day window by default. "
+            "Use --target-date for a single-date repair or set allow_short_window only for explicit local smoke tests."
+        )
 
 
 def poitype_name(poitype_id: int) -> str:
@@ -578,6 +592,7 @@ def fetch_profit_loss_rows(
 
 
 def run_profit_loss_ingest(config: IngestRunConfig, definition: ProfitLossTaskDefinition) -> IngestManifest:
+    validate_profit_loss_window(config)
     dates = calculate_date_range(run_date=config.run_date, days=config.days, target_date=config.target_date)
     manifest = IngestManifest(
         task_id=definition.task_id,
@@ -679,3 +694,7 @@ def _required_env(name: str) -> str:
     if not value:
         raise RuntimeError(f"{name} is required for profit loss ingest.")
     return value
+
+
+def _env_bool(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() in {"1", "true", "yes", "on"}

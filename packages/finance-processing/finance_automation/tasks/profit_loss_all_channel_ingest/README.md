@@ -30,10 +30,10 @@
 
 ```powershell
 conda activate qnh-playwright
-python .\scripts\run_profit_loss_all_channel_ingest.py --days 1
+python .\scripts\run_profit_loss_all_channel_ingest.py
 ```
 
-指定单日测试：
+不带参数时会按影刀金标准处理最近 33 天。指定单日只用于修复或本地冒烟测试：
 
 ```powershell
 python .\scripts\run_profit_loss_all_channel_ingest.py --target-date 2026-06-02

@@ -30,6 +30,7 @@
   },
   "run": {
     "days": 33,
+    "allow_short_window": false,
     "poitypes": [0, 1],
     "retention_months": 6,
     "scope_delay_seconds": 2,
