@@ -41,3 +41,5 @@
 - `2026-06-04`: Read latest QNH `_et` from the configured cookie database.
 - `2026-06-04`: Real API ingest for `2026-06-02` fetched and inserted 134 rows.
 - `2026-06-04`: Re-ran the same date; database row count remained 134, proving idempotent replacement.
+- `2026-06-04`: Production-window test against local test database covered 33 dates from `2026-05-02` to `2026-06-03`; task succeeded with 4,287 fetched/inserted rows and 0 failed scopes.
+- `2026-06-04`: Short smoke-test request delay caused QNH `403 Forbidden` during a 33-day run. Restored the XBot-style date delay and added a guard that rejects standard-window runs with date delay below 3 seconds.

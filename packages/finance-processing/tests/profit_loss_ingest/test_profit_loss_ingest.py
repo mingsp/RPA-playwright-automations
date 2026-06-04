@@ -58,6 +58,24 @@ def test_validate_profit_loss_window_rejects_accidental_short_window():
         raise AssertionError("Expected short profit loss window to be rejected.")
 
 
+def test_validate_profit_loss_window_rejects_too_fast_standard_window():
+    config = IngestRunConfig(
+        db=DatabaseConfig(host="db", user="user", password="password", database="finance"),
+        api=QnhApiConfig(et="et", mtgsig_url="http://mtgsig"),
+        output_root=Path("outputs"),
+        run_date=date(2026, 6, 4),
+        days=33,
+        date_delay_seconds=0.2,
+    )
+
+    try:
+        validate_profit_loss_window(config)
+    except ValueError as exc:
+        assert "at least 3 seconds between dates" in str(exc)
+    else:
+        raise AssertionError("Expected too-fast standard profit loss window to be rejected.")
+
+
 def test_validate_profit_loss_window_allows_explicit_single_date_repair():
     config = IngestRunConfig(
         db=DatabaseConfig(host="db", user="user", password="password", database="finance"),

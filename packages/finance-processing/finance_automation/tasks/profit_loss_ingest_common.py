@@ -17,6 +17,7 @@ import requests
 DEFAULT_CHARSET = "utf8mb4"
 DEFAULT_POITYPE_MAP = {0: "总部", 1: "加盟商"}
 DEFAULT_PROFIT_LOSS_DAYS = 33
+DEFAULT_PROFIT_LOSS_DATE_DELAY_SECONDS = 3
 
 
 @dataclass(frozen=True)
@@ -179,7 +180,7 @@ def config_from_file(
         poitypes=tuple(int(value) for value in run_payload.get("poitypes", [0, 1])),
         retention_months=int(run_payload.get("retention_months", 6)),
         scope_delay_seconds=float(run_payload.get("scope_delay_seconds", 2)),
-        date_delay_seconds=float(run_payload.get("date_delay_seconds", 3)),
+        date_delay_seconds=float(run_payload.get("date_delay_seconds", DEFAULT_PROFIT_LOSS_DATE_DELAY_SECONDS)),
     )
 
 
@@ -227,7 +228,9 @@ def config_from_env(
         poitypes=tuple(int(value.strip()) for value in os.environ.get("SPANAI_PROFIT_LOSS_POITYPES", "0,1").split(",")),
         retention_months=int(os.environ.get("SPANAI_PROFIT_LOSS_RETENTION_MONTHS", "6")),
         scope_delay_seconds=float(os.environ.get("SPANAI_PROFIT_LOSS_SCOPE_DELAY_SECONDS", "2")),
-        date_delay_seconds=float(os.environ.get("SPANAI_PROFIT_LOSS_DATE_DELAY_SECONDS", "3")),
+        date_delay_seconds=float(
+            os.environ.get("SPANAI_PROFIT_LOSS_DATE_DELAY_SECONDS", str(DEFAULT_PROFIT_LOSS_DATE_DELAY_SECONDS))
+        ),
     )
 
 
@@ -253,6 +256,11 @@ def validate_profit_loss_window(config: IngestRunConfig) -> None:
         raise ValueError(
             f"Profit loss ingest must process the rolling {DEFAULT_PROFIT_LOSS_DAYS}-day window by default. "
             "Use --target-date for a single-date repair or set allow_short_window only for explicit local smoke tests."
+        )
+    if config.date_delay_seconds < DEFAULT_PROFIT_LOSS_DATE_DELAY_SECONDS and not config.allow_short_window:
+        raise ValueError(
+            f"Profit loss ingest must wait at least {DEFAULT_PROFIT_LOSS_DATE_DELAY_SECONDS} seconds between dates "
+            "for the standard rolling window. Shorter waits are only allowed for explicit local smoke tests."
         )
 
 

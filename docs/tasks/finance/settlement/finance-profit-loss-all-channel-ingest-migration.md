@@ -41,3 +41,5 @@
 - `2026-06-04`: Read latest QNH `_et` from the configured cookie database.
 - `2026-06-04`: Real API ingest for `2026-06-02` fetched and inserted 45 rows.
 - `2026-06-04`: Re-ran the same date; database row count remained 45, proving idempotent replacement.
+- `2026-06-04`: Production-window test against local test database covered 33 dates from `2026-05-02` to `2026-06-03`; task succeeded with 1,488 fetched/inserted rows and 0 failed scopes.
+- `2026-06-04`: Standard 33-day window uses the shared guard that rejects date delay below 3 seconds, preventing smoke-test speed settings from being used for production-window runs.
