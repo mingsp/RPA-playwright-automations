@@ -5,15 +5,15 @@ folder: settlement
 description: 从牵牛花接口采集盈亏分析分渠道数据，并按日期和门店类别幂等写入数据库。
 delivery_target: database:qnh-profit-loss-by-channel
 owner: 财务自动化
-enabled: false
+enabled: true
 schedule:
   type: daily
+  time: "05:00"
 runtime:
-  type: conda
-  env: qnh-playwright
+  type: local
 working_directory: packages/finance-processing
 command:
-  - python
+  - python3
   - scripts/run_profit_loss_by_channel_ingest.py
 outputs:
   artifact_root: packages/finance-processing/outputs
@@ -21,6 +21,7 @@ resources:
   - api:qnh-profit-loss
   - database:qnh-data
   - output:profit-loss-by-channel-ingest
+default_worker: 服务器自动执行
 retry:
   max_attempts: 1
   retry_interval_seconds: 300

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import date
 from pathlib import Path
 
@@ -163,7 +164,8 @@ def test_send_dingtalk_file_uses_generated_file_path(tmp_path, monkeypatch):
         sent.append(("post", url, kwargs))
         if "media/upload" in url:
             uploaded = kwargs["files"]["media"]
-            assert uploaded.name == str(file_path)
+            assert uploaded[0] == "spanai-finance-export.xlsx"
+            assert uploaded[1].name == str(file_path)
             return FakeResponse({"media_id": "media-id"})
         return FakeResponse({"processQueryKey": "query-key"})
 
@@ -177,10 +179,13 @@ def test_send_dingtalk_file_uses_generated_file_path(tmp_path, monkeypatch):
     assert sent[1][0] == "post"
     assert sent[2][0] == "post"
     assert sent[2][1] == "https://api.dingtalk.com/v1.0/robot/groupMessages/send"
-    body = sent[2][2]["data"]
+    body = sent[2][2]["data"].decode("utf-8")
     assert "robot-code" in body
     assert "conversation-id" in body
     assert "media-id" in body
+    payload = json.loads(body)
+    msg_param = json.loads(payload["msgParam"])
+    assert msg_param["fileName"] == file_path.name
 
 
 def test_send_dingtalk_file_raises_when_robot_response_fails(tmp_path, monkeypatch):

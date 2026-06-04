@@ -20,7 +20,7 @@ command:
 outputs:
   artifact_root: packages/finance-processing/outputs
 resources:
-  - chrome-profile:default
+  - chrome-profile:finance-weekly
   - account:taobao
   - account:jd
   - account:douyin

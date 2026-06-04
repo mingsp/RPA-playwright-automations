@@ -147,10 +147,11 @@ def get_dingtalk_access_token(config: DingTalkConfig) -> str:
 
 def upload_dingtalk_file(config: DingTalkConfig, file_path: Path, access_token: str) -> str:
     with file_path.open("rb") as file_obj:
+        upload_name = f"spanai-finance-export{file_path.suffix or '.xlsx'}"
         response = requests.post(
             "https://oapi.dingtalk.com/media/upload",
             params={"access_token": access_token},
-            files={"media": file_obj},
+            files={"media": (upload_name, file_obj, "application/octet-stream")},
             data={"type": "file"},
             timeout=120,
     )
@@ -207,7 +208,7 @@ def send_dingtalk_robot_file(
         "https://api.dingtalk.com/v1.0/robot/groupMessages/send",
         headers={
             "x-acs-dingtalk-access-token": access_token,
-            "Content-Type": "application/json",
+            "Content-Type": "application/json; charset=utf-8",
         },
         data=json.dumps(
             {
@@ -217,7 +218,7 @@ def send_dingtalk_robot_file(
                 "robotCode": config.robot_code,
             },
             ensure_ascii=False,
-        ),
+        ).encode("utf-8"),
         timeout=120,
     )
     payload = response.json()

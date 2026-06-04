@@ -5,10 +5,11 @@ folder: invoice
 description: 迁移淘宝饿了么财务开发票流程，完成发票相关业务操作和交付准备。
 delivery_target: finance-invoice-dingtalk
 owner: 财务自动化
-enabled: false
+enabled: true
 schedule:
   type: monthly
   day_of_month: 15
+  time: "09:00"
   timezone: Asia/Shanghai
 runtime:
   type: conda
@@ -21,7 +22,7 @@ command:
 outputs:
   artifact_root: packages/finance-processing/outputs
 resources:
-  - chrome-profile:default
+  - chrome-profile:taobao-eleme-invoice
   - account:taobao
   - output:finance-invoice
 retry:
