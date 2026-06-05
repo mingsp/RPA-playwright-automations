@@ -12,7 +12,7 @@ production_status: manual_guard
 schedule:
   type: monthly
   day_of_month: 15
-  time: "09:00"
+  time: "12:30"
   timezone: Asia/Shanghai
 runtime:
   type: conda

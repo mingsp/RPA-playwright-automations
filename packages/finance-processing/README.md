@@ -52,7 +52,7 @@ conda activate qnh-playwright
 python .\scripts\run_taobao_eleme_invoice.py --cdp-endpoint http://127.0.0.1:9224
 ```
 
-Production should run on the 15th of each month and open the previous month's invoices. In production, use `--auto-login` only after the trusted account strategy is accepted:
+Production should run on the 15th of each month at 12:30 and open the previous month's invoices. In production, use `--auto-login` only after the trusted account strategy is accepted:
 
 ```powershell
 python .\scripts\run_taobao_eleme_invoice.py --cdp-endpoint http://127.0.0.1:9224 --auto-login
