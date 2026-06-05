@@ -95,11 +95,11 @@ def _dismiss_jd_popups(page: Page) -> None:
 
 
 def _visible_range_panel_selector() -> str:
-    return '.el-popper[aria-hidden="false"]'
+    return '.el-picker__popper[aria-hidden="false"]'
 
 
 def _set_range_panel_value(page: Page, start: date, end: date) -> None:
-    panel = page.locator(_visible_range_panel_selector())
+    panel = page.locator(_visible_range_panel_selector()).filter(has=page.locator(".el-date-range-picker.has-time"))
     panel.first.wait_for(state="visible", timeout=10_000)
     values = [
         format_date(start),
@@ -108,6 +108,14 @@ def _set_range_panel_value(page: Page, start: date, end: date) -> None:
         "23:59:59",
     ]
     inputs = panel.locator("input.el-input__inner")
+    page.wait_for_function(
+        """(selector) => {
+          const panels = Array.from(document.querySelectorAll(selector));
+          return panels.some((panel) => panel.querySelectorAll('input.el-input__inner').length >= 4);
+        }""",
+        arg=_visible_range_panel_selector(),
+        timeout=10_000,
+    )
     if inputs.count() < len(values):
         raise RuntimeError("JD date range panel did not expose the expected date/time inputs.")
     for index, value in enumerate(values):
