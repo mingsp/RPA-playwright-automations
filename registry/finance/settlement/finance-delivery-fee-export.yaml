@@ -10,8 +10,9 @@ task_type: pure_script
 default_worker: 服务器自动执行
 production_status: scheduled
 schedule:
-  type: daily
-  time: "09:00"
+  type: monthly
+  day_of_month: "2"
+  time: "10:40"
 runtime:
   type: local
 working_directory: packages/finance-processing

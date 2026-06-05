@@ -105,7 +105,7 @@ python .\scripts\run_delivery_fee_export.py --config .\finance_automation\tasks\
 2. 替换生产数据库配置：`host`、`port`、`user`、`password`、`database`、`charset`。
 3. 如需推送群文件，替换生产钉钉路线配置：`app_key`、`app_secret`、`robot_code`、`open_conversation_id`，并在生产命令中启用 `--deliver`。
 4. 配置生产输出目录和文件留存策略，确认生成的 Excel 会被平台归档或清理。
-5. 当前 registry 仍是 `enabled: false` + `schedule.type: manual`；上线前需要改为正式调度、指定 Worker、确认重试和告警路线。
+5. registry 按影刀调度表配置为每月 2 号 10:40；上线前需要确认服务器调度器、重试和告警路线。
 6. 做一次生产前验收：核对导出行数、Excel 字段、钉钉文件接收情况和财务接收人确认。
 
 ## Reuse Notes
