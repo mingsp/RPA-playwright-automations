@@ -13,6 +13,8 @@ schedule:
 task_type: playwright
 default_worker: 财务执行机 1
 production_status: scheduled
+legacy_task_name: 财务核算
+external_schedule_id: "232"
 runtime:
   type: conda
   env: qnh-playwright

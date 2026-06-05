@@ -314,28 +314,43 @@ ON DUPLICATE KEY UPDATE
 
 
 def get_db_connection(config: DatabaseConfig):
-    return pymysql.connect(
-        host=config.host,
-        port=config.port,
-        user=config.user,
-        password=config.password,
-        database=config.database,
-        charset=config.charset,
-    )
+    try:
+        return pymysql.connect(
+            host=config.host,
+            port=config.port,
+            user=config.user,
+            password=config.password,
+            database=config.database,
+            charset=config.charset,
+        )
+    except Exception as exc:
+        _xbot_print(f"数据库连接失败: {exc}")
+        raise
 
 
 def create_table_if_needed(conn, definition: ProfitLossTaskDefinition) -> None:
-    with conn.cursor() as cursor:
-        cursor.execute(build_create_table_sql(definition))
-    conn.commit()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(build_create_table_sql(definition))
+        conn.commit()
+        _xbot_print(f"表 {definition.table_name} 创建或检查完成")
+    except Exception as exc:
+        _xbot_print(f"创建表失败: {exc}")
+        raise
 
 
 def delete_old_data(conn, table_name: str, months: int) -> int:
     cutoff = (datetime.now(ZoneInfo("Asia/Shanghai")) - timedelta(days=30 * months)).date()
-    with conn.cursor() as cursor:
-        affected_rows = cursor.execute(f"DELETE FROM `{table_name}` WHERE `date` < %s", (cutoff,))
-    conn.commit()
-    return affected_rows
+    try:
+        with conn.cursor() as cursor:
+            affected_rows = cursor.execute(f"DELETE FROM `{table_name}` WHERE `date` < %s", (cutoff,))
+        conn.commit()
+        _xbot_print(f"已删除 {affected_rows} 条 {cutoff.isoformat()} 之前的旧数据")
+        return affected_rows
+    except Exception as exc:
+        _xbot_print(f"删除旧数据失败: {exc}")
+        conn.rollback()
+        raise
 
 
 def replace_scope_data(
@@ -354,6 +369,11 @@ def replace_scope_data(
             if rows:
                 cursor.executemany(build_insert_sql(definition), rows)
         conn.commit()
+        _xbot_print(f"已删除 {deleted_rows} 条 {target_date.strftime('%Y%m%d')} 门店类别 {scope_poitype} 的现有数据")
+        if rows:
+            _xbot_print(f"成功插入 {len(rows)} 条数据")
+        else:
+            _xbot_print("没有数据需要插入")
         return ScopeResult(
             date=target_date.isoformat(),
             poitype=scope_poitype,
@@ -363,6 +383,7 @@ def replace_scope_data(
         )
     except Exception as exc:
         conn.rollback()
+        _xbot_print(f"插入数据失败: {exc}")
         return ScopeResult(
             date=target_date.isoformat(),
             poitype=scope_poitype,
@@ -387,6 +408,7 @@ def get_mtgsig(api: QnhApiConfig, method: str, url: str, params: dict[str, Any],
         return payload["mtgsig"]
     if isinstance(payload, str):
         return payload
+    _xbot_print(f"错误: 未知的 mtgsig 响应格式: {payload}")
     raise RuntimeError(f"Unknown mtgsig response format: {payload}")
 
 
@@ -427,10 +449,15 @@ def read_qnh_et_from_cookie_store(config: CookieStoreConfig) -> str:
             cursor.execute(sql, (config.platform, config.account))
             row = cursor.fetchone()
             if not row:
+                _xbot_print("未找到匹配记录")
                 raise RuntimeError(
                     f"Cookie store returned no row for platform={config.platform}, account={config.account}."
                 )
+            _xbot_print("找到匹配记录:")
             column_names = [column[0] for column in cursor.description]
+    except pymysql.Error as exc:
+        _xbot_print(f"数据库操作出错: {exc}")
+        raise
     finally:
         conn.close()
 
@@ -523,6 +550,7 @@ def get_poi_ids(api: QnhApiConfig) -> list[int]:
             if "poiId" in poi:
                 poi_ids.append(poi["poiId"])
     if not poi_ids:
+        _xbot_print("没有获取到门店列表，程序结束")
         raise RuntimeError("QNH poi response returned no poi ids.")
     return poi_ids
 
@@ -544,6 +572,7 @@ def fetch_profit_loss_rows(
     url = "https://qnh.meituan.com/goldengateway/empower/component/show/queryTable"
 
     while True:
+        _xbot_print(f"正在获取类别 {scope_poitype} 第 {page} 页数据...")
         request_payload = {
             "viewCode": definition.view_code,
             "param": {
@@ -562,7 +591,11 @@ def fetch_profit_loss_rows(
                 "selectedDataCodes": definition.selected_data_codes,
             },
         }
-        headers["mtgsig"] = get_mtgsig(api, "POST", url, params, request_payload)
+        try:
+            headers["mtgsig"] = get_mtgsig(api, "POST", url, params, request_payload)
+        except Exception:
+            _xbot_print("获取mtgsig失败，跳过本页")
+            raise
         response = requests.post(
             url,
             headers=headers,
@@ -574,11 +607,13 @@ def fetch_profit_loss_rows(
         response.raise_for_status()
         payload = response.json()
         if payload.get("code") != 0:
+            _xbot_print(f"API返回错误: {payload.get('message', '未知错误')}")
             raise RuntimeError(f"QNH profit loss API failed: {payload}")
 
         data = payload.get("data", {})
         value_list = data.get("dataList", [])
         if not value_list:
+            _xbot_print(f"日期 {date_value} 没有更多数据")
             break
 
         for item in value_list:
@@ -591,6 +626,7 @@ def fetch_profit_loss_rows(
         current_page = int(page_info.get("page", page))
         total = int(page_info.get("total", 0))
         has_more = bool(page_info.get("hasMore", False))
+        _xbot_print(f"类别 {scope_poitype} 第 {current_page} 页获取完成，共 {len(value_list)} 条数据，总计 {total} 条数据")
         if not has_more or current_page * api.page_size >= total:
             break
         page += 1
@@ -603,6 +639,36 @@ def fetch_profit_loss_rows(
 def run_profit_loss_ingest(config: IngestRunConfig, definition: ProfitLossTaskDefinition) -> IngestManifest:
     validate_profit_loss_window(config)
     dates = calculate_date_range(run_date=config.run_date, days=config.days, target_date=config.target_date)
+    _xbot_print(f"将处理以下日期（从远到近）: {[value.strftime('%Y%m%d') for value in dates]}")
+    _xbot_print(f"将处理以下门店类别: {[poitype_name(value) for value in config.poitypes]}")
+    _emit_step_event(
+        step_key="profit_loss_ingest_start",
+        step_name="确认入库范围",
+        status="running",
+        business_summary=(
+            f"开始处理 {definition.table_comment}，覆盖 {dates[0].isoformat()} 至 {dates[-1].isoformat()}。"
+        ),
+        evidence={
+            "table": definition.table_name,
+            "date_start": dates[0].isoformat(),
+            "date_end": dates[-1].isoformat(),
+            "days": len(dates),
+        },
+    )
+    _emit_step_event(
+        step_key="profit_loss_ingest_start",
+        step_name="确认入库范围",
+        status="success",
+        business_summary=(
+            f"入库范围已确认，覆盖 {dates[0].isoformat()} 至 {dates[-1].isoformat()}。"
+        ),
+        evidence={
+            "table": definition.table_name,
+            "date_start": dates[0].isoformat(),
+            "date_end": dates[-1].isoformat(),
+            "days": len(dates),
+        },
+    )
     manifest = IngestManifest(
         task_id=definition.task_id,
         status="running",
@@ -616,16 +682,43 @@ def run_profit_loss_ingest(config: IngestRunConfig, definition: ProfitLossTaskDe
         scopes=[],
     )
 
+    _xbot_print("连接数据库...")
     with get_db_connection(config.db) as conn:
         create_table_if_needed(conn, definition)
+        _xbot_print("开始清理六个月前的旧数据...")
         delete_old_data(conn, definition.table_name, config.retention_months)
+        _xbot_print("开始获取门店列表...")
         poi_ids = get_poi_ids(config.api)
+        _xbot_print(f"获取到 {len(poi_ids)} 个门店")
+        if not poi_ids:
+            _xbot_print("没有获取到门店列表，程序结束")
+            manifest.status = "failed"
+            return manifest
+
+        total_operations = len(dates) * len(config.poitypes)
+        current_operation = 0
 
         for date_index, target in enumerate(dates):
+            current_date = target.strftime("%Y%m%d")
+            _xbot_print("=" * 60)
+            _xbot_print(f"正在处理第 {date_index + 1}/{len(dates)} 天: {current_date}")
+            _xbot_print("=" * 60)
+            date_fetched_rows = 0
+            date_deleted_rows = 0
+            date_inserted_rows = 0
             for poitype_index, poitype_id in enumerate(config.poitypes):
+                current_operation += 1
                 scope_name = poitype_name(poitype_id)
+                _xbot_print(f"--- 处理类别 {scope_name} ({poitype_index + 1}/{len(config.poitypes)}) ---")
+                _xbot_print(f"进度: {current_operation}/{total_operations}")
                 try:
+                    _xbot_print(f"开始获取 {current_date} 类别 {scope_name} 的盈亏分析数据...")
                     rows = fetch_profit_loss_rows(config.api, definition, poi_ids, target, poitype_id)
+                    if rows:
+                        _xbot_print(f"类别 {scope_name} 共获取到 {len(rows)} 条有效数据，开始写入数据库...")
+                    else:
+                        _xbot_print(f"没有获取到 {current_date} 渠道 {scope_name} 的有效数据")
+                    _xbot_print(f"删除 {current_date} 类别 {scope_name} 的现有数据...")
                     result = replace_scope_data(conn, definition, target, scope_name, rows)
                 except Exception as exc:
                     result = ScopeResult(
@@ -637,20 +730,97 @@ def run_profit_loss_ingest(config: IngestRunConfig, definition: ProfitLossTaskDe
                         status="failed",
                         error=str(exc),
                     )
+                    _xbot_print(f"处理错误: {exc}")
                 manifest.scopes.append(result)
                 manifest.total_fetched_rows += result.fetched_rows
                 manifest.total_deleted_rows += result.deleted_rows
                 manifest.total_inserted_rows += result.inserted_rows
+                date_fetched_rows += result.fetched_rows
+                date_deleted_rows += result.deleted_rows
+                date_inserted_rows += result.inserted_rows
                 if result.status != "success":
                     manifest.status = "failed"
+                    _emit_step_event(
+                        step_key=f"profit_loss_ingest_{target.strftime('%Y%m%d')}",
+                        step_name=f"入库 {target.isoformat()}",
+                        status="failed",
+                        business_summary=f"{definition.table_comment} 在 {target.isoformat()} 入库失败。",
+                        evidence={
+                            "date": target.isoformat(),
+                            "scope": scope_name,
+                            "fetched_rows": result.fetched_rows,
+                            "deleted_rows": result.deleted_rows,
+                            "inserted_rows": result.inserted_rows,
+                        },
+                        error=result.error,
+                    )
                     return manifest
                 if poitype_index < len(config.poitypes) - 1 and config.scope_delay_seconds > 0:
+                    _xbot_print("等待2秒后处理下一个渠道...")
                     time.sleep(config.scope_delay_seconds)
+            _emit_step_event(
+                step_key=f"profit_loss_ingest_{target.strftime('%Y%m%d')}",
+                step_name=f"入库 {target.isoformat()}",
+                status="success",
+                business_summary=(
+                    f"{target.isoformat()} 已完成，读取 {date_fetched_rows} 行，"
+                    f"删除 {date_deleted_rows} 行，写入 {date_inserted_rows} 行。"
+                ),
+                evidence={
+                    "date": target.isoformat(),
+                    "fetched_rows": date_fetched_rows,
+                    "deleted_rows": date_deleted_rows,
+                    "inserted_rows": date_inserted_rows,
+                },
+            )
             if date_index < len(dates) - 1 and config.date_delay_seconds > 0:
+                _xbot_print("等待3秒后处理下一天...")
                 time.sleep(config.date_delay_seconds)
 
     manifest.status = "success"
+    _emit_step_event(
+        step_key="profit_loss_ingest_finish",
+        step_name="完成入库",
+        status="success",
+        business_summary=(
+            f"{definition.table_comment} 已完成，累计读取 {manifest.total_fetched_rows} 行，"
+            f"删除 {manifest.total_deleted_rows} 行，写入 {manifest.total_inserted_rows} 行。"
+        ),
+        evidence={
+            "date_start": dates[0].isoformat(),
+            "date_end": dates[-1].isoformat(),
+            "total_fetched_rows": manifest.total_fetched_rows,
+            "total_deleted_rows": manifest.total_deleted_rows,
+            "total_inserted_rows": manifest.total_inserted_rows,
+        },
+    )
+    _xbot_print("所有数据处理完成！")
     return manifest
+
+
+def _xbot_print(message: str) -> None:
+    print(message, flush=True)
+
+
+def _emit_step_event(
+    *,
+    step_key: str,
+    step_name: str,
+    status: str,
+    business_summary: str,
+    evidence: dict[str, Any] | None = None,
+    error: str | None = None,
+) -> None:
+    payload: dict[str, Any] = {
+        "step_key": step_key,
+        "step_name": step_name,
+        "status": status,
+        "business_summary": business_summary,
+        "evidence": evidence or {},
+    }
+    if error:
+        payload["error"] = error
+    print(f"SPANAI_STEP_EVENT: {json.dumps(payload, ensure_ascii=False)}", flush=True)
 
 
 def manifest_path(output_root: Path, task_id: str, dates: list[str]) -> Path:

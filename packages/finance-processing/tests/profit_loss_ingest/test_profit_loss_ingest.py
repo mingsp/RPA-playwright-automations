@@ -201,6 +201,73 @@ def test_config_from_file_loads_test_database_config(tmp_path):
     assert config.poitypes == (0,)
 
 
+def test_run_profit_loss_ingest_emits_xbot_gold_standard_prints(monkeypatch, tmp_path, capsys):
+    class FakeConnection:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, traceback):
+            return False
+
+    monkeypatch.setattr(common, "get_db_connection", lambda _config: FakeConnection())
+    monkeypatch.setattr(
+        common,
+        "create_table_if_needed",
+        lambda _conn, definition: common._xbot_print(f"表 {definition.table_name} 创建或检查完成"),
+    )
+    monkeypatch.setattr(
+        common,
+        "delete_old_data",
+        lambda _conn, _table_name, _months: common._xbot_print("已删除 0 条 2025-12-01 之前的旧数据") or 0,
+    )
+    monkeypatch.setattr(common, "get_poi_ids", lambda _api: [1001, 1002])
+    monkeypatch.setattr(
+        common,
+        "fetch_profit_loss_rows",
+        lambda _api, _definition, _poi_ids, target, _poitype_id: [
+            (target, "测试门店", "总部"),
+        ],
+    )
+
+    def fake_replace(_conn, _definition, target, scope_name, rows):
+        common._xbot_print(f"已删除 0 条 {target.strftime('%Y%m%d')} 门店类别 {scope_name} 的现有数据")
+        common._xbot_print(f"成功插入 {len(rows)} 条数据")
+        return common.ScopeResult(
+            date=target.isoformat(),
+            poitype=scope_name,
+            fetched_rows=len(rows),
+            deleted_rows=0,
+            inserted_rows=len(rows),
+        )
+
+    monkeypatch.setattr(common, "replace_scope_data", fake_replace)
+
+    config = IngestRunConfig(
+        db=DatabaseConfig(host="db", user="user", password="password", database="finance"),
+        api=QnhApiConfig(et="et", mtgsig_url="http://mtgsig"),
+        output_root=tmp_path,
+        target_date=date(2026, 6, 2),
+        poitypes=(0,),
+        scope_delay_seconds=0,
+        date_delay_seconds=0,
+    )
+
+    manifest = common.run_profit_loss_ingest(config, ALL_CHANNEL_DEFINITION)
+    output = capsys.readouterr().out
+
+    assert manifest.status == "success"
+    assert "将处理以下日期（从远到近）: ['20260602']" in output
+    assert "将处理以下门店类别: ['总部']" in output
+    assert "开始获取门店列表..." in output
+    assert "获取到 2 个门店" in output
+    assert "正在处理第 1/1 天: 20260602" in output
+    assert "--- 处理类别 总部 (1/1) ---" in output
+    assert "类别 总部 共获取到 1 条有效数据，开始写入数据库..." in output
+    assert "已删除 0 条 20260602 门店类别 总部 的现有数据" in output
+    assert "成功插入 1 条数据" in output
+    assert "所有数据处理完成！" in output
+
+
 def test_fetch_rows_raises_when_api_returns_error(monkeypatch):
     def fake_get_mtgsig(api, method, url, params, data):
         return "sig"

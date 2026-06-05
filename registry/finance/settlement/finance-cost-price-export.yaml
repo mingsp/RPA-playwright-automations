@@ -9,6 +9,8 @@ enabled: true
 task_type: pure_script
 default_worker: 服务器自动执行
 production_status: scheduled
+legacy_task_name: 成本价导出
+external_schedule_id: "242"
 schedule:
   type: monthly
   day_of_month: "2"
@@ -26,7 +28,6 @@ resources:
   - database:qnh-data
   - delivery:finance-cost-price-dingtalk
   - output:finance-cost-price
-default_worker: 服务器自动执行
 retry:
   max_attempts: 1
   retry_interval_seconds: 300

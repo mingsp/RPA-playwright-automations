@@ -1,7 +1,7 @@
 id: finance-profit-loss-by-channel-ingest
 name: 牵牛花_盈亏分析分渠道数据_入库
-category: finance
-folder: settlement
+category: t1
+folder: profit-loss
 description: 从牵牛花接口采集盈亏分析分渠道数据，并按日期和门店类别幂等写入数据库。
 delivery_target: database:qnh-profit-loss-by-channel
 owner: 财务自动化
@@ -23,7 +23,6 @@ resources:
   - api:qnh-profit-loss
   - database:qnh-data
   - output:profit-loss-by-channel-ingest
-default_worker: 服务器自动执行
 retry:
   max_attempts: 1
   retry_interval_seconds: 300

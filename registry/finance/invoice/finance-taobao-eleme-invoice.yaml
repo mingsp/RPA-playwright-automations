@@ -9,6 +9,8 @@ enabled: true
 task_type: playwright
 default_worker: 财务执行机 1
 production_status: manual_guard
+legacy_task_name: 饿了么开票工具
+external_schedule_id: "247"
 schedule:
   type: monthly
   day_of_month: 15
