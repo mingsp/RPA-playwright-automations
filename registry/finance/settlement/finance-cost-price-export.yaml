@@ -6,6 +6,9 @@ description: 从数据库汇总美团成本价数据，导出财务 Excel，并�
 delivery_target: finance-cost-price-dingtalk
 owner: 财务自动化
 enabled: true
+task_type: pure_script
+default_worker: 服务器自动执行
+production_status: scheduled
 schedule:
   type: daily
   time: "09:00"

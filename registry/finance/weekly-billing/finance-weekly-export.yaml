@@ -3,13 +3,15 @@ name: 财务周数据导出
 category: finance
 folder: weekly-billing
 description: 每周采集淘宝闪购、京东秒送、抖音来客上一周账单，并完成财务文件交付。
-delivery_target: finance-test-dingtalk
+delivery_target: finance-production-dingtalk
 owner: 财务自动化
 enabled: true
 schedule:
-  type: weekly
-  day_of_week: monday
-  time: "09:00"
+  type: cron
+  cron: "0 10 5 6 *"
+task_type: playwright
+default_worker: 财务执行机 1
+production_status: scheduled
 runtime:
   type: conda
   env: qnh-playwright

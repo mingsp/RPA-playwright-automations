@@ -6,6 +6,9 @@ description: 迁移淘宝饿了么财务开发票流程，完成发票相关业�
 delivery_target: finance-invoice-dingtalk
 owner: 财务自动化
 enabled: true
+task_type: playwright
+default_worker: 财务执行机 1
+production_status: manual_guard
 schedule:
   type: monthly
   day_of_month: 15

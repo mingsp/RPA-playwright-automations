@@ -6,6 +6,9 @@ description: 从牵牛花接口采集盈亏分析分渠道数据，并按日期�
 delivery_target: database:qnh-profit-loss-by-channel
 owner: 财务自动化
 enabled: true
+task_type: api_ingest
+default_worker: 服务器自动执行
+production_status: scheduled
 schedule:
   type: daily
   time: "05:00"
