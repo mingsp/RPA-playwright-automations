@@ -8,10 +8,9 @@ owner: 财务自动化
 enabled: true
 task_type: api_ingest
 default_worker: 服务器自动执行
-production_status: scheduled
+production_status: paused
 schedule:
-  type: daily
-  time: "05:00"
+  type: manual
 runtime:
   type: local
 working_directory: packages/finance-processing

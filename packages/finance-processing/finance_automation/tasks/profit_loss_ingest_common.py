@@ -17,6 +17,7 @@ import requests
 DEFAULT_CHARSET = "utf8mb4"
 DEFAULT_POITYPE_MAP = {0: "总部", 1: "加盟商"}
 DEFAULT_PROFIT_LOSS_DAYS = 33
+DEFAULT_PROFIT_LOSS_END_LAG_DAYS = 2
 DEFAULT_PROFIT_LOSS_DATE_DELAY_SECONDS = 3
 
 
@@ -245,7 +246,7 @@ def calculate_date_range(
     if days < 1:
         raise ValueError("days must be greater than 0.")
     current = run_date or datetime.now(ZoneInfo("Asia/Shanghai")).date()
-    end_date = current - timedelta(days=1)
+    end_date = current - timedelta(days=DEFAULT_PROFIT_LOSS_END_LAG_DAYS)
     return [end_date - timedelta(days=index) for index in range(days - 1, -1, -1)]
 
 

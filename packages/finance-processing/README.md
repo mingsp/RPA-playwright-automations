@@ -102,18 +102,18 @@ Local test database setup:
 python .\scripts\create_profit_loss_test_database.py --user <mysql-user> --password <mysql-password> --database spanai_qnh_test
 ```
 
-Run by-channel ingest for the standard rolling 33-day window:
+Run by-channel ingest for the standard rolling 33-day window ending at T-2:
 
 ```powershell
 python .\scripts\run_profit_loss_by_channel_ingest.py
 ```
 
-Run all-channel ingest for the standard rolling 33-day window:
+Run all-channel ingest for the standard rolling 33-day window ending at T-2:
 
 ```powershell
 python .\scripts\run_profit_loss_all_channel_ingest.py
 ```
 
-Use `--target-date YYYY-MM-DD` only for a single-date repair or local smoke test. Normal scheduled runs must not pass `--target-date`.
+Use `--target-date YYYY-MM-DD` only for a single-date repair or local smoke test. Normal scheduled runs must not pass `--target-date`. The two profit loss ingest tasks are currently manual-only until platform-side run-log visibility is improved.
 
 真实 cookie 数据库、mtgsig 服务地址、数据库账号、钉钉配置、账号密码和本机路径只放在任务级 `config.local.json`、`runtime/local/` 或 Worker 环境变量中，不提交 GitHub。

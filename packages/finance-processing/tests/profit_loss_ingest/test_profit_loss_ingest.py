@@ -21,14 +21,14 @@ from finance_automation.tasks.profit_loss_ingest_common import (
 from finance_automation.tasks import profit_loss_ingest_common as common
 
 
-def test_calculate_date_range_defaults_to_yesterday_backwards():
+def test_calculate_date_range_defaults_to_t2_backwards():
     dates = calculate_date_range(run_date=date(2026, 6, 3), days=3)
 
-    assert dates == [date(2026, 5, 31), date(2026, 6, 1), date(2026, 6, 2)]
+    assert dates == [date(2026, 5, 30), date(2026, 5, 31), date(2026, 6, 1)]
 
 
 def test_calculate_date_range_defaults_to_xbot_33_day_window():
-    dates = calculate_date_range(run_date=date(2026, 6, 4))
+    dates = calculate_date_range(run_date=date(2026, 6, 5))
 
     assert len(dates) == DEFAULT_PROFIT_LOSS_DAYS
     assert dates[0] == date(2026, 5, 2)
