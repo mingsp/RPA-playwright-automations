@@ -1,0 +1,9 @@
+*
+!.gitignore
+!README.md
+!xbot_package/
+xbot_package/**
+!xbot_package/README.md
+!video/
+video/**
+!video/README.md

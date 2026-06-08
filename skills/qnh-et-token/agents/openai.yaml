@@ -1,0 +1,4 @@
+interface:
+  display_name: "QNH ET Token"
+  short_description: "Fetch the latest Qian niu hua _et cookie token from MySQL."
+  default_prompt: "获取牵牛花 _et token"

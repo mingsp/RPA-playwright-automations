@@ -1,0 +1,24 @@
+id: t1-qnh-absence-history-export
+name: 牵牛花历史缺勤导出入库
+category: t1
+folder: attendance
+description: 导出牵牛花历史缺勤范围版数据，下载 Excel 并写入数据库。
+owner: T-1 自动化
+enabled: false
+schedule:
+  type: manual
+runtime:
+  type: python
+working_directory: packages/t1-processing
+command:
+  - python
+  - scripts/run_qnh_absence_history_export.py
+outputs:
+  artifact_root: packages/t1-processing/outputs
+resources:
+  - skill:qnh-et-token
+  - database:qnh-data
+  - output:qnh-absence-history
+retry:
+  max_attempts: 1
+  retry_interval_seconds: 300
